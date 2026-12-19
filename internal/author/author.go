@@ -49,6 +49,7 @@ import (
 	"bunkhouse.io/internal/policy/source/dirsource"
 	"bunkhouse.io/internal/signing"
 	"bunkhouse.io/internal/signing/sshsig"
+	"bunkhouse.io/internal/termfmt"
 )
 
 // deps are the parts of the world the commands use, so that tests can stand
@@ -135,7 +136,8 @@ func confirm(env *cli.Env, yes bool) bool {
 	if yes {
 		return true
 	}
-	fmt.Fprint(env.Stderr, "\nSign this? [y/N] ")
+	s := termfmt.For(env.Stderr)
+	fmt.Fprintf(env.Stderr, "\n%s %s ", s.Bold("Sign this?"), s.Dim("[y/N]"))
 	line, err := bufio.NewReader(env.Stdin).ReadString('\n')
 	if err != nil && !errors.Is(err, io.EOF) {
 		return false
@@ -246,7 +248,7 @@ func writeFiles(dir string, files map[string][]byte) ([]string, error) {
 // failf writes a message that starts with the command and returns
 // ExitFailure.
 func failf(env *cli.Env, format string, args ...any) int {
-	fmt.Fprintf(env.Stderr, "%s: "+format+"\n", append([]any{env.Prog}, args...)...)
+	fmt.Fprintln(env.Stderr, termfmt.For(env.Stderr).Error(env.Prog, fmt.Sprintf(format, args...)))
 	return cli.ExitFailure
 }
 

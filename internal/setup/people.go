@@ -15,6 +15,7 @@ import (
 	"bunkhouse.io/internal/policy/load"
 	"bunkhouse.io/internal/policy/source/dirsource"
 	"bunkhouse.io/internal/policyhost/github"
+	"bunkhouse.io/internal/termfmt"
 )
 
 // Person returns the bunkhouse person command: add, remove and restore a
@@ -91,12 +92,14 @@ func parseMixed(env *cli.Env, fs *flag.FlagSet, usage string, args []string) ([]
 }
 
 func fail(env *cli.Env, err error) int {
-	fmt.Fprintf(env.Stderr, "%s: %v\n", env.Prog, err)
+	fmt.Fprintln(env.Stderr, termfmt.For(env.Stderr).Error(env.Prog, err.Error()))
 	return cli.ExitFailure
 }
 
 func usageFail(env *cli.Env, format string, args ...any) int {
-	fmt.Fprintf(env.Stderr, "%s: %s\nRun '%s -h' for the options.\n", env.Prog, fmt.Sprintf(format, args...), env.Prog)
+	s := termfmt.For(env.Stderr)
+	fmt.Fprintln(env.Stderr, s.Error(env.Prog, fmt.Sprintf(format, args...)))
+	fmt.Fprintf(env.Stderr, "%s\n", s.Dim(fmt.Sprintf("Run '%s -h' for the options.", env.Prog)))
 	return cli.ExitUsage
 }
 

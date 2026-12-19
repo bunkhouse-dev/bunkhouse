@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"bunkhouse.io/internal/signing/sshsig"
+	"bunkhouse.io/internal/termfmt"
 )
 
 func newTestPrompter(input string) (*prompter, *bytes.Buffer) {
@@ -48,6 +49,27 @@ func TestPrompter(t *testing.T) {
 	p, _ = newTestPrompter("last")
 	if s, err := p.ask("Name", "", "", nil); s != "last" || err != nil {
 		t.Errorf("the last line: %q %v", s, err)
+	}
+
+	// With terminal formatting active, reasons wrap with a hanging indent
+	// and prompts carry ANSI styles.
+	var out, errBuf bytes.Buffer
+	styled := &prompter{
+		in:       bufio.NewReader(strings.NewReader("1\n")),
+		out:      &out,
+		errOut:   &errBuf,
+		outStyle: termfmt.Style{Width: 44, Color: true},
+		errStyle: termfmt.Style{Width: 44, Color: true},
+	}
+	styled.Say("Warning: one admin with one key. If it is lost, nobody can sign a new admins record.")
+	if !strings.Contains(out.String(), "\x1b[1;33mWarning:\x1b[0m") || !strings.Contains(out.String(), "\n") {
+		t.Errorf("styled Say:\n%s", out.String())
+	}
+	if i, err := styled.choose("Where does the policy live?", "GitHub protects the main branch, runs the build job and publishes the bundle.", []string{"GitHub, in a private repository (recommended)"}, 1); err != nil || i != 0 {
+		t.Fatalf("styled choose: %d %v", i, err)
+	}
+	if !strings.Contains(errBuf.String(), "\x1b[1mWhere does the policy live?\x1b[0m") || !strings.Contains(errBuf.String(), "\n  build job and publishes") {
+		t.Errorf("styled choose output:\n%s", errBuf.String())
 	}
 }
 

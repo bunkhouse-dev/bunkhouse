@@ -61,6 +61,7 @@ var cliOnly = []string{
 	"internal/release",    // Bunkhouse's own releases, for machine add --ssh
 	"internal/setup",      // bunkhouse init: sets up the policy repo and its host
 	"internal/tailscale",  // Tailscale SSH rules made from the policy repo
+	"internal/termfmt",    // terminal wrapping and styling for the CLI
 	"internal/textdiff",   // unified diffs for sign and the dotfiles commands
 }
 

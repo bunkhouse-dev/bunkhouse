@@ -20,6 +20,7 @@ import (
 	"bunkhouse.io/internal/policy/signed"
 	"bunkhouse.io/internal/policy/source"
 	"bunkhouse.io/internal/signing"
+	"bunkhouse.io/internal/termfmt"
 )
 
 const signUsage = `usage: bunkhouse sign [--key KEY] [--dir DIR] [--base-ref REF | --base DIR] [options]
@@ -610,13 +611,14 @@ func (s *session) signAndWrite(ctx context.Context, c change, chain []signing.En
 		return failf(env, "the key %s is not a signing key of any admin who may sign this change", keyName(key))
 	}
 
-	describe(env.Stdout, c)
-	fmt.Fprintln(env.Stdout)
+	out := termfmt.ProseWriter(env.Stdout)
+	describe(out, c)
+	fmt.Fprintln(out)
 	if recordAdmin != "" {
-		fmt.Fprintf(env.Stdout, "You sign admins record version %d as %s.\n", record.Version, recordAdmin)
+		fmt.Fprintf(out, "You sign admins record version %d as %s.\n", record.Version, recordAdmin)
 	}
 	if snapAdmin != "" {
-		fmt.Fprintf(env.Stdout, "You sign snapshot %d as %s.\n", c.snapshot.PolicySerial, snapAdmin)
+		fmt.Fprintf(out, "You sign snapshot %d as %s.\n", c.snapshot.PolicySerial, snapAdmin)
 	}
 	if !confirm(env, s.f.yes) {
 		return failf(env, "nothing was signed")

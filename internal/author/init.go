@@ -27,6 +27,7 @@ import (
 	"bunkhouse.io/internal/policy/source/memsource"
 	"bunkhouse.io/internal/signing"
 	"bunkhouse.io/internal/signing/sshsig"
+	"bunkhouse.io/internal/termfmt"
 )
 
 const initUsage = `usage: bunkhouse init --admin NAME=KEY [--admin NAME=KEY]... --bundle-key NAME=ED25519 [options]
@@ -509,10 +510,11 @@ func (g *genesis) run(ctx context.Context) (*signing.Anchor, error) {
 	signRecord := !slices.Contains(recordTally.Signers, admin)
 	signSnap := !slices.Contains(snapTally.Signers, admin)
 
+	out := termfmt.ProseWriter(env.Stdout)
 	if signRecord || signSnap {
-		describe(env.Stdout, change{newRecord: r.AdminsRecord, snapshot: g.snapshot})
-		teamOfOne(env.Stdout, r.AdminsRecord)
-		fmt.Fprintf(env.Stdout, "\nYou sign as %s, with %s.\n", admin, keyName(key))
+		describe(out, change{newRecord: r.AdminsRecord, snapshot: g.snapshot})
+		teamOfOne(out, r.AdminsRecord)
+		fmt.Fprintf(out, "\nYou sign as %s, with %s.\n", admin, keyName(key))
 		if !confirm(env, g.yes) {
 			return nil, errors.New("nothing was signed")
 		}
@@ -558,13 +560,13 @@ func (g *genesis) run(ctx context.Context) (*signing.Anchor, error) {
 	// reached its quorum."
 	if err := signing.CheckGenesis(r); err != nil {
 		t, _ := tally(r.Payload, signing.AdminsDomain, r.Signatures, r.AdminsRecord, r.Quorum.Admins)
-		fmt.Fprintf(env.Stdout, "\nThe first record has %d of the %d signatures it needs. Each further admin runs:\n  bunkhouse init --cosign --dir <this directory> --key <their key>\n", len(t.Signers), r.Quorum.Admins)
-		fmt.Fprintf(env.Stdout, "No anchor is printed until then.\n")
+		fmt.Fprintf(out, "\nThe first record has %d of the %d signatures it needs. Each further admin runs:\n  bunkhouse init --cosign --dir <this directory> --key <their key>\n", len(t.Signers), r.Quorum.Admins)
+		fmt.Fprintf(out, "No anchor is printed until then.\n")
 		return nil, nil
 	}
 	if t, err := tally(g.snapEnv.Payload, signing.SnapshotDomain, g.snapEnv.Signatures, r.AdminsRecord, r.Quorum.Privileged); err != nil || !t.Reached() {
-		fmt.Fprintf(env.Stdout, "\nThe first snapshot has %d of the %d signatures it needs. Each further admin runs:\n  bunkhouse init --cosign --dir <this directory> --key <their key>\n", len(t.Signers), r.Quorum.Privileged)
-		fmt.Fprintf(env.Stdout, "No anchor is printed until then.\n")
+		fmt.Fprintf(out, "\nThe first snapshot has %d of the %d signatures it needs. Each further admin runs:\n  bunkhouse init --cosign --dir <this directory> --key <their key>\n", len(t.Signers), r.Quorum.Privileged)
+		fmt.Fprintf(out, "No anchor is printed until then.\n")
 		return nil, nil
 	}
 	if err := g.store.Configure(a); err != nil {
@@ -576,8 +578,8 @@ func (g *genesis) run(ctx context.Context) (*signing.Anchor, error) {
 	if err := g.store.Keep(r.OrgID, g.snapEnv.Payload); err != nil {
 		return nil, err
 	}
-	fmt.Fprintf(env.Stdout, "\nThe first anchor of %s:\n%s\n", r.OrgID, a)
-	fmt.Fprintf(env.Stdout, "It is in %s now. Give it to the builder's configuration and to every host that enrolls.\n", g.store.ConfigFile())
+	fmt.Fprintf(out, "\nThe first anchor of %s:\n%s\n", r.OrgID, a)
+	fmt.Fprintf(out, "It is in %s now. Give it to the builder's configuration and to every host that enrolls.\n", g.store.ConfigFile())
 	return &a, nil
 }
 

@@ -45,6 +45,7 @@ import (
 	"bunkhouse.io/internal/cli"
 	"bunkhouse.io/internal/policyhost/github"
 	"bunkhouse.io/internal/signing"
+	"bunkhouse.io/internal/termfmt"
 	"bunkhouse.io/internal/version"
 	"bunkhouse.io/packaging"
 )
@@ -251,7 +252,7 @@ func initCommand(d deps) cli.Command {
 				err = start(ctx, env, d, o)
 			}
 			if err != nil {
-				fmt.Fprintf(env.Stderr, "%s: %v\n", env.Prog, err)
+				fmt.Fprintln(env.Stderr, termfmt.For(env.Stderr).Error(env.Prog, err.Error()))
 				return cli.ExitFailure
 			}
 			return cli.ExitOK

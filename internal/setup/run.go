@@ -27,11 +27,18 @@ import (
 	"bunkhouse.io/internal/policyhost/github"
 	"bunkhouse.io/internal/policyhost/localgit"
 	"bunkhouse.io/internal/signing"
+	"bunkhouse.io/internal/termfmt"
 )
 
 // newPrompter makes the prompter for env.
 func newPrompter(env *cli.Env, _ deps) *prompter {
-	return &prompter{in: bufio.NewReader(env.Stdin), out: env.Stdout, errOut: env.Stderr}
+	return &prompter{
+		in:       bufio.NewReader(env.Stdin),
+		out:      env.Stdout,
+		errOut:   env.Stderr,
+		outStyle: termfmt.For(env.Stdout),
+		errStyle: termfmt.For(env.Stderr),
+	}
 }
 
 // start is bunkhouse init without --check, --repair or --cosign.
