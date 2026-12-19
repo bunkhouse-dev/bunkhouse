@@ -16,7 +16,6 @@ import (
 	"bunkhouse.io/internal/release"
 	"bunkhouse.io/internal/release/githubrelease"
 	"bunkhouse.io/internal/release/httprelease"
-	"bunkhouse.io/packaging"
 )
 
 // envReleaseURL overrides where Bunkhouse's releases are downloaded from,
@@ -38,7 +37,7 @@ func releaseBase(d deps) string {
 	if u := strings.TrimSpace(d.getenv(envReleaseURL)); u != "" {
 		return strings.TrimSuffix(u, "/")
 	}
-	return packaging.ReleaseBase()
+	return d.releaseBase
 }
 
 // releaseTag is the release a bunkhouse of version v installs on machines:

@@ -88,8 +88,11 @@ type deps struct {
 	remote remoteRun
 
 	// releaseSigners is the release key, as packaging.ReleaseSigners
-	// holds it, or the tests'.
+	// holds it, or the tests'. releaseBase is where anyone can download
+	// the latest release's files, as packaging.ReleaseBase returns it, or
+	// the tests'.
 	releaseSigners []byte
+	releaseBase    string
 
 	// browser opens a page in the person's browser: the GitHub pages that
 	// make the sync job's GitHub App. The host also prints the address.
@@ -118,8 +121,9 @@ func osDeps() deps {
 		run:       github.RunProgram,
 		version:   version.Version,
 		remote:    runRemote,
-		// The pinned release key.
+		// The pinned release key and public release address.
 		releaseSigners: packaging.ReleaseSigners,
+		releaseBase:    packaging.ReleaseBase(),
 		browser:        openBrowser,
 		terminal: func(env *cli.Env) bool {
 			return terminalFD(env.Stdin) >= 0
