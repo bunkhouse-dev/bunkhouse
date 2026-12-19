@@ -1,0 +1,13 @@
+// Cloudflare Workers (Static Assets) configuration for bunkhouse.io.
+// Deployed from .github/workflows/site.yml after building into site/public.
+{
+  "name": "flat-sun-7852",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}
