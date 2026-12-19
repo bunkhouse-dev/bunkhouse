@@ -15,13 +15,13 @@ Docs, guides and the full command reference are at [bunkhouse.io](https://bunkho
 
 ## Install
 
-While this repository is private, the installer comes through your GitHub login:
+On macOS or Linux, into `~/.local/bin`:
 
-    gh release download --repo bunkhouse-dev/bunkhouse --pattern install.sh --output - | sh
+    curl -fsSL https://bunkhouse.io/install.sh | sh
 
 On Windows, in PowerShell:
 
-    gh release download --repo bunkhouse-dev/bunkhouse --pattern install.ps1 --output - | Out-String | iex
+    irm https://bunkhouse.io/install.ps1 | iex
 
 Both check the download against the release key.
 
