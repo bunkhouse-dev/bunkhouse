@@ -51,6 +51,55 @@ func CheckBranch(name string) error {
 	return nil
 }
 
+// CheckIdentity checks that git has an author and committer identity
+// configured, so init can make the first commit before creating anything
+// on disk or at the host. dir is the policy directory when known; if it
+// does not exist yet, its nearest existing parent is used so conditional
+// git config (includeIf) still applies.
+func CheckIdentity(ctx context.Context, dir, program string, env []string) error {
+	if program == "" {
+		program = "git"
+	}
+	where := existingDir(dir)
+	for _, v := range []string{"GIT_AUTHOR_IDENT", "GIT_COMMITTER_IDENT"} {
+		var args []string
+		if where != "" {
+			args = append(args, "-C", where)
+		}
+		args = append(args, "var", v)
+		cmd := exec.CommandContext(ctx, program, args...)
+		cmd.Env = append(os.Environ(), env...)
+		var stderr bytes.Buffer
+		cmd.Stderr = &stderr
+		if err := cmd.Run(); err != nil {
+			if errors.Is(err, exec.ErrNotFound) {
+				return errors.New("git is not installed: install git and run init again")
+			}
+			return errors.New("git has no author identity set, so init cannot make the first commit. Set it and run init again:\n\n  git config --global user.name \"Your Name\"\n  git config --global user.email \"you@example.com\"")
+		}
+	}
+	return nil
+}
+
+// existingDir returns dir if it is an existing directory, else its nearest
+// existing parent directory, or "".
+func existingDir(dir string) string {
+	if dir == "" {
+		return ""
+	}
+	cur := filepath.Clean(dir)
+	for {
+		if info, err := os.Stat(cur); err == nil && info.IsDir() {
+			return cur
+		}
+		parent := filepath.Dir(cur)
+		if parent == cur {
+			return ""
+		}
+		cur = parent
+	}
+}
+
 // run runs git with args in the working copy and returns its standard
 // output. The error holds what git wrote to standard error.
 func (r *Repo) run(ctx context.Context, extraEnv []string, args ...string) (string, error) {

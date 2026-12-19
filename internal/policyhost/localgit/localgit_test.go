@@ -366,3 +366,41 @@ func TestWorktreeLease(t *testing.T) {
 		t.Errorf("removing it again: %v", err)
 	}
 }
+
+func TestCheckIdentity(t *testing.T) {
+	needGit(t)
+	ctx := t.Context()
+	tmp := t.TempDir()
+
+	// useConfigOnly = true makes the failure deterministic even on hosts
+	// whose hostname would let git guess an email address.
+	noIdentCfg := filepath.Join(tmp, "no-ident.gitconfig")
+	os.WriteFile(noIdentCfg, []byte("[user]\n\tuseConfigOnly = true\n"), 0o644)
+	noIdentEnv := []string{
+		"GIT_AUTHOR_NAME=", "GIT_AUTHOR_EMAIL=",
+		"GIT_COMMITTER_NAME=", "GIT_COMMITTER_EMAIL=",
+		"EMAIL=",
+		"GIT_CONFIG_GLOBAL=" + noIdentCfg, "GIT_CONFIG_NOSYSTEM=1",
+	}
+	if err := CheckIdentity(ctx, filepath.Join(tmp, "not-yet", "policy"), "", noIdentEnv); err == nil ||
+		!strings.Contains(err.Error(), "git config --global user.name") || !strings.Contains(err.Error(), "git config --global user.email") {
+		t.Errorf("without identity: %v", err)
+	}
+
+	if err := CheckIdentity(ctx, filepath.Join(tmp, "not-yet", "policy"), "", identity); err != nil {
+		t.Errorf("with env identity: %v", err)
+	}
+
+	goodCfg := filepath.Join(tmp, "good.gitconfig")
+	os.WriteFile(goodCfg, []byte("[user]\n\tname = Ada Lovelace\n\temail = ada@example.invalid\n"), 0o644)
+	goodEnv := []string{
+		"GIT_CONFIG_GLOBAL=" + goodCfg, "GIT_CONFIG_NOSYSTEM=1",
+	}
+	if err := CheckIdentity(ctx, filepath.Join(tmp, "not-yet", "policy"), "", goodEnv); err != nil {
+		t.Errorf("with gitconfig identity: %v", err)
+	}
+
+	if err := CheckIdentity(ctx, tmp, "bunkhouse-no-such-git-binary", identity); err == nil || !strings.Contains(err.Error(), "git is not installed") {
+		t.Errorf("missing git: %v", err)
+	}
+}

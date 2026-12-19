@@ -65,6 +65,8 @@ type world struct {
 	// wd is the test's working directory before chdir first changed it,
 	// or "".
 	wd string
+	// gitEnv, when non-nil, overrides identity for git commands.
+	gitEnv []string
 }
 
 func newWorld(t *testing.T) *world {
@@ -167,7 +169,7 @@ func (w *world) deps(terminal bool) deps {
 		githubAPI: w.gh.URL,
 		http:      loopbackOnly,
 		gitURL:    func(owner, repo string) string { return w.gh.GitDirs[strings.ToLower(owner+"/"+repo)] },
-		gitEnv:    identity,
+		gitEnv:    w.effectiveGitEnv(),
 		wait:      time.Millisecond,
 		version:   w.version,
 		remote:    w.remote,
@@ -178,6 +180,13 @@ func (w *world) deps(terminal bool) deps {
 		random:         w.random,
 		approveNow:     w.approveNow,
 	}
+}
+
+func (w *world) effectiveGitEnv() []string {
+	if w.gitEnv != nil {
+		return w.gitEnv
+	}
+	return identity
 }
 
 // browser stands in for the person in their browser when init makes the

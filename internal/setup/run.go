@@ -50,6 +50,13 @@ func start(ctx context.Context, env *cli.Env, d deps, o *options) error {
 	} else if where != "" {
 		return fmt.Errorf("an anchor is configured in %s, so this is not a new organisation: bunkhouse init --check looks at the one set up here. To start another, use a separate configuration (another XDG_CONFIG_HOME, or %%APPDATA%% on Windows)", where)
 	}
+	// Every mode except --host dir makes a Git commit; check before asking
+	// questions or creating repositories at the host.
+	if o.host != "dir" {
+		if err := localgit.CheckIdentity(ctx, o.dir, "", d.gitEnv); err != nil {
+			return err
+		}
+	}
 	p, err := gather(ctx, env, d, o, ui, ask)
 	if err != nil {
 		return err

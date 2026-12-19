@@ -268,3 +268,34 @@ func TestPersonGitHubRefusals(t *testing.T) {
 		t.Errorf("a refusal changed something: %q", st)
 	}
 }
+
+// init refuses before asking questions or creating GitHub repositories when
+// git has no author identity set, while --host dir needs no git identity.
+func TestInitWithoutGitIdentity(t *testing.T) {
+	w := newWorld(t)
+	timPub, _ := w.key("tim", "id_ed25519", sshsig.KeyTypeEd25519)
+	noIdentCfg := filepath.Join(w.root, "no-ident.gitconfig")
+	os.WriteFile(noIdentCfg, []byte("[user]\n\tuseConfigOnly = true\n"), 0o644)
+	w.gitEnv = []string{
+		"GIT_AUTHOR_NAME=", "GIT_AUTHOR_EMAIL=",
+		"GIT_COMMITTER_NAME=", "GIT_COMMITTER_EMAIL=",
+		"EMAIL=",
+		"GIT_CONFIG_GLOBAL=" + noIdentCfg, "GIT_CONFIG_NOSYSTEM=1",
+	}
+
+	dir := filepath.Join(w.root, "tim", "policy")
+	r := w.run(false, "", "--yes", "--admin", "tim="+timPub, "--dir", dir)
+	if r.code != cli.ExitFailure || !strings.Contains(r.stderr, "git config --global user.name") {
+		t.Fatalf("without git identity: %s", r)
+	}
+	if _, err := os.Stat(dir); !os.IsNotExist(err) {
+		t.Errorf("created %s despite missing git identity", dir)
+	}
+	if w.gh.Repo("tim", "bunkhouse-policy") != nil || w.gh.Repo("tim", "bunkhouse-bundles") != nil {
+		t.Error("created GitHub repositories despite missing git identity")
+	}
+
+	// --host dir makes no Git commit, so it succeeds without a git identity.
+	plainDir := filepath.Join(w.root, "tim", "plain")
+	w.must(w.run(false, "", "--yes", "--host", "dir", "--admin", "tim="+timPub, "--dir", plainDir))
+}
