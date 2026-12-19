@@ -11,7 +11,7 @@
 // (step 1), "replace the object only if its version token is still the one
 // read in step 1" (step 6), and write it "only if no object exists" (first
 // publish). Every backend writes conditionally. C2 allows a location that
-// cannot "only when it is guaranteed that one build runs at a time for the
+// cannot "only when it is certain that one build runs at a time for the
 // organisation, and the builder is told so explicitly"; no backend here needs
 // that.
 package location

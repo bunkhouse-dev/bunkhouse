@@ -137,7 +137,7 @@ func TestLineageExample8March(t *testing.T) {
 // can follow lineage from the new snapshot to its own": a builder that runs
 // every 6 hours over a month in which admins sign twice a day, and hosts that
 // took each bundle, are checked against every later bundle within ttl.login.
-func TestLineageGuarantee(t *testing.T) {
+func TestLineageBuild(t *testing.T) {
 	if testing.Short() {
 		t.Skip("builds many lineages; the job without -short runs it")
 	}

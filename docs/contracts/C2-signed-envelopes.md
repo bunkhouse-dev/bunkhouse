@@ -1386,7 +1386,7 @@ is reached, as 20's `prev`. `gpu-3` was switched off on 1 March while it held 18
 catches up with any bundle issued before 4 April, and after that it is behind the
 lineage. That holds whether `ttl.login` is 7 days or was lowered to 1 day on 3 March.
 
-**What the builder guarantees.**
+**What the builder ensures.**
 
 - Two builds of the same state of the policy directory may differ in these things and
   no others: `serial`, `issued_at`, which tickets are in `approvals` (a ticket that
@@ -1442,7 +1442,7 @@ step 2, against the published state, which the published bundle's `source_id` na
   the one the host holds in the same epoch (step 7). So no host goes back, whatever
   the publishing location does.
 - A publishing location that cannot write conditionally is allowed only when it is
-  guaranteed that one build runs at a time for the organisation, and the builder is
+  certain that one build runs at a time for the organisation, and the builder is
   told so explicitly.
 - **First publish** is an explicit mode: `serial` 1, written only if no object exists.
 - **Recovery** is an explicit mode for a published object that is missing, does not

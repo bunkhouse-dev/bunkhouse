@@ -27,7 +27,7 @@ type Table struct {
 // It makes the checks of "What a reader checks", 2 to 5, in order: the
 // caller has made check 1 when it opened the file (rootfile.Read). Then it
 // reads every record, with the checks "at each use", and requires what
-// "What the writer guarantees" and the sorting rules say: in the end,
+// "What the writer ensures" and the sorting rules say: in the end,
 // that Write gives these bytes again from what they hold. A file that a
 // writer bug or a damaged disk has made disagree with itself is refused
 // whole, rather than answering some lookups and not others.
@@ -86,7 +86,7 @@ func Parse(data []byte) (*Table, error) {
 }
 
 // checkLayout requires, without reading any record whole, what "What the
-// writer guarantees" says of the lists and the pool: the lists of the
+// writer ensures" says of the lists and the pool: the lists of the
 // account records and then the group records follow each other from the
 // start of the lists section and fill it, an empty list has both of its
 // numbers zero, and the pool holds each distinct string once in the order

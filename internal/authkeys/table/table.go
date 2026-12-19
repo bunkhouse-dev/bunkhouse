@@ -96,7 +96,7 @@ type Group struct {
 // Write returns the table that holds accounts and groups, in the one form C4
 // allows for that content ("The same content gives the same bytes"). It sorts
 // the records and the members itself, and refuses content that breaks any
-// rule of "What the writer guarantees" or that a reader would refuse.
+// rule of "What the writer ensures" or that a reader would refuse.
 func Write(accounts []Account, groups []Group) ([]byte, error) {
 	accounts = slices.Clone(accounts)
 	slices.SortFunc(accounts, func(a, b Account) int { return strings.Compare(a.Name, b.Name) })
@@ -193,7 +193,7 @@ func validate(accounts []Account, groups []Group) ([][]uint32, error) {
 }
 
 // encode lays out validated content as "Layout" and "What the writer
-// guarantees" give it.
+// ensures" give it.
 func encode(accounts []Account, groups []Group, lists [][]uint32) ([]byte, error) {
 	// "The pool holds each distinct string once, in the order in which the
 	// records first use it: for each account record in turn its name,
@@ -326,7 +326,7 @@ func gecos(s string) bool {
 }
 
 // path reports whether s is "an absolute path in printable ASCII with no
-// ':'" (C4, "What the writer guarantees").
+// ':'" (C4, "What the writer ensures").
 func path(s string) bool {
 	if len(s) == 0 || s[0] != '/' {
 		return false

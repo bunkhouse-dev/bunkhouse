@@ -1,6 +1,6 @@
 /*
  * A table generator for tests, following C4, "Layout" and "What the writer
- * guarantees", so that the same content gives the same bytes.
+ * ensures", so that the same content gives the same bytes.
  */
 #include "gen.h"
 
