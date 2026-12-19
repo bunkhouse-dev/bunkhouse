@@ -57,7 +57,7 @@ host commits a snapshot in which the account's `since` is higher than the hold's
 number. If that same bundle still shows the owner as not active, a new hold is recorded
 at once. A hold has no time limit. A skip under R9 locks an account while it lasts and
 records no hold. Its detail is in [C2](C2-signed-envelopes.md#suspended-held-revoked),
-and what a hold promises is in
+and what a hold ensures is in
 [security-model.md](security-model.md#suspended-held-revoked).
 
 ## The window
@@ -555,7 +555,7 @@ The encrypted document and its `scope` are defined in
   a delivery again after a reboot.
 - A secret that fails this, or any other delivery rule of C2, is not delivered. Any
   copy delivered earlier is removed, and the failure is reported with its reason.
-- Which secrets a stolen bundle key cannot reach is a promise, stated in
+- Which secrets a stolen bundle key cannot reach is stated in
   [security-model.md](security-model.md#the-attackers).
 
 ### Delivery to a reader group

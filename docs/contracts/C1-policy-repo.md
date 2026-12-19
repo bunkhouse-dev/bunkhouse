@@ -6,8 +6,8 @@ This document fixes the files in the policy directory, names and IDs, what
 `bunkhouse check` enforces, and the size limits. The signed objects
 (`admins.chain.json`, `privileged.sig.json`, approval tickets) and the steps by which a
 tool or a host accepts them are defined in [C2](C2-signed-envelopes.md). What a host
-does after it has accepted a bundle is in [C3](C3-host-behaviour.md). What is promised,
-with every stated limit, is in [security-model.md](security-model.md).
+does after it has accepted a bundle is in [C3](C3-host-behaviour.md). What Bunkhouse
+protects against, with every stated limit, is in [security-model.md](security-model.md).
 
 ## Conventions
 
@@ -386,13 +386,13 @@ else the policy says about it, and ends what it is running.
 - The builder always writes the owner's entry into the bundle, since entries are never
   deleted. What a host does with a bundle that lacks it, and how a host decides that
   an owner is active, is in [C2](C2-signed-envelopes.md#ownership).
-- What the rule promises, and what it does not, is in
+- What the rule ensures, and what it does not, is in
   [security-model.md](security-model.md#suspended-held-revoked).
 
 ### Suspended and revoked
 
 Disabling an admin account through its owner is a **suspension**. It is not the end of
-that person's privileged access. What each of the words below promises, what a host's
+that person's privileged access. What each of the words below ensures, what a host's
 hold adds, and the limits are in
 [security-model.md](security-model.md#suspended-held-revoked).
 

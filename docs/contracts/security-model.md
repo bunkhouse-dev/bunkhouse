@@ -2,8 +2,11 @@
 
 **Status:** draft, not frozen.
 
-This page states what Bunkhouse promises and the limits of those promises, each stated
-once. The mechanisms are in [C1](C1-policy-repo.md) (the policy directory),
+This page describes how Bunkhouse is designed to behave, and is not a warranty:
+Bunkhouse is provided as is under the [Apache 2.0 license](../../LICENSE).
+
+It states who is trusted for what, what Bunkhouse protects against and its limits, each
+stated once. The mechanisms are in [C1](C1-policy-repo.md) (the policy directory),
 [C2](C2-signed-envelopes.md) (the signed objects and how they are accepted) and
 [C3](C3-host-behaviour.md) (what a host does), and this page links to them. The words
 are C2's ([Terms](C2-signed-envelopes.md#terms)). Each limit has a number, L1 to L43,
@@ -106,7 +109,7 @@ These come only from an admin signature. Nothing in the outer bundle can supply 
   added or reinstated the account, with a number above the hold's
   ([C2](C2-signed-envelopes.md#suspended-held-revoked)). A host that is enrolled again
   has no holds (L1).
-- **What the hold does not promise (L2).** A reinstatement that was signed earlier than
+- **What the hold does not stop (L2).** A reinstatement that was signed earlier than
   the suspension, and that this host had not yet seen, does lift it. So does one signed
   in a proposed change that was never accepted.
 - **Example, with no attacker.** `sarah-admin` has `since` 12 and the accepted policy is
@@ -306,8 +309,8 @@ signed dotfiles, the window and the hold ([C2](C2-signed-envelopes.md#admin-acco
   and open sessions stay with no time limit, also past the expiry of every bundle key.
   ([C3](C3-host-behaviour.md#what-ends-each-thing))
 - **L30. A publishing location that goes backwards can make the builder issue a serial
-  twice.** The builder builds on any published object that verifies, and a record of its
-  own that would catch this is not promised here. Example: the publishing location
+  twice.** The builder builds on any published object that verifies, and nothing here
+  requires a record of its own that would catch this. Example: the publishing location
   restores serial 100 after 101 was published and the builder signs another 101; hosts
   that hold the first 101 reject the second, hosts that had not seen the first take it,
   and no host goes back. ([C2](C2-signed-envelopes.md#publishing))

@@ -13,11 +13,10 @@ Tell us what you found, how to reproduce it, and which version you ran. We'll re
 within a few days, keep you posted while we fix it, and credit you in the release notes
 unless you'd rather we didn't.
 
-## What we promise
+## Scope
 
 [Security model](/docs/reference/security-model/) lists what Bunkhouse protects against
-and every known limit. A way around a promise is a vulnerability. A limit already
-listed there isn't.
+and every known limit. A bypass is a vulnerability. A limit already listed there isn't.
 
 ## Supported versions
 

@@ -83,7 +83,7 @@ func FuzzDecode(f *testing.F) {
 }
 
 // checkDecode decodes payload under rules and checks everything FuzzDecode
-// promises about the result. It reports whether the payload was accepted.
+// requires of the result. It reports whether the payload was accepted.
 func checkDecode(t *testing.T, name string, payload []byte, rules signing.Rules) (signing.Object, bool) {
 	t.Helper()
 	canonicalRules := rules

@@ -1,6 +1,6 @@
 ---
 title: "Reference"
-description: "The policy files, what Bunkhouse promises, and the contracts that pin down its files and behaviour."
+description: "The policy files, the security model, and the contracts that pin down its files and behaviour."
 weight: 40
 ---
 

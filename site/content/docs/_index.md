@@ -1,6 +1,6 @@
 ---
 title: "Bunkhouse docs"
-description: "How to set up Bunkhouse, run a team on it, and what it promises."
+description: "How to set up Bunkhouse, run a team on it, and its security model."
 ---
 
 <p class="lead">Bunkhouse gives every person on your team one real Linux account, the
@@ -16,5 +16,5 @@ same on every machine, from a policy that lives in Git.</p>
   <li><a href="integrations/"><strong>Integrations</strong><span>Google Workspace and Microsoft Entra ID, Tailscale and Ansible.</span></a></li>
   <li><a href="moving-in-and-out/"><strong>Moving in and out</strong><span>Moving people off a shared account, and taking Bunkhouse off a machine.</span></a></li>
   <li><a href="commands/"><strong>Command reference</strong><span>Every <code>bunkhouse</code> command and its options, from the command's own help.</span></a></li>
-  <li><a href="reference/"><strong>Reference</strong><span>The policy files, what Bunkhouse promises and every limit on those promises, and the contracts behind them.</span></a></li>
+  <li><a href="reference/"><strong>Reference</strong><span>The policy files, the security model with every known limit, and the contracts behind them.</span></a></li>
 </ul>

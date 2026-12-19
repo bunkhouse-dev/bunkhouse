@@ -73,7 +73,7 @@ C1 defines ownership: an account may have an owner, who is a person, and an owne
 account is disabled while its owner is not an active person. This section says how a
 host reads from a bundle whether an owner is active. What the host then does is in C3
 ([Active or locked](C3-host-behaviour.md#active-or-locked)), and what the rule
-promises is in [security-model.md](security-model.md#who-is-trusted-for-what). It is
+ensures is in [security-model.md](security-model.md#who-is-trusted-for-what). It is
 written for any owned account. In v1.0 the only owned accounts are admin accounts.
 
 - An owned account identifies its owner by username and UID.
@@ -131,7 +131,7 @@ its sudo rule work is in C3 too ([The window](C3-host-behaviour.md#the-window)).
 ### Suspended, held, revoked
 
 Three words, used the same way in both contracts. This section holds the format and
-the numbering of a hold. What the three promise, and what they do not, is in
+the numbering of a hold. What the three ensure, and what they do not, is in
 [security-model.md](security-model.md#suspended-held-revoked).
 
 - **Suspended.** The unsigned layer shows the owner as not active. The admin account is

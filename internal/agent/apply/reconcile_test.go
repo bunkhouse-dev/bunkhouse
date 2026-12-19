@@ -182,7 +182,7 @@ func (h *host) sudo(name string) (string, bool) {
 	return string(b), ok
 }
 
-// invariants checks, after every change, what C3 and C4 promise between
+// invariants checks, after every change, what C3 and C4 require between
 // any two writes: a keys file only for an account whose entry in the table
 // has login 1 under the same UID; a sudo rule only for an account the table
 // serves unlocked; and an account's sessions ended only once what it lost
@@ -625,7 +625,7 @@ func restore(t *testing.T, s snapshot) *host {
 
 // TestCrashAtEachStep crashes the agent in place of each change of a
 // reconcile, restarts it from what is on disk, and checks that what C3 and
-// C4 promise held at every step and that the host ends where it would have
+// C4 require held at every step and that the host ends where it would have
 // without the crash.
 func TestCrashAtEachStep(t *testing.T) {
 	scenarios := []struct {
