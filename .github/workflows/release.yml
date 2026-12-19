@@ -72,6 +72,7 @@ jobs:
         # Linux 9's image (amd64, pinned by digest), whose policy RHEL 9 and
         # 10 and Amazon Linux 2023 load the module into.
         run: |
+          mkdir -p dist/selinux
           docker run --rm -v "$PWD:/src" -w /src \
             docker.io/rockylinux/rockylinux@sha256:bb5755f96bec05ff26165e779ec843d7167544be9e50770508f307019a6d05c4 \
             sh -c 'dnf install -y -q selinux-policy-devel >/dev/null && packaging/selinux/build.sh dist/selinux/bunkhouse.pp'
