@@ -16,9 +16,9 @@
   weight = 10
 
 [[pages]]
-  source = "docs/contracts/promises.md"
-  path = "reference/promises"
-  linkTitle = "Promises and limits"
+  source = "docs/contracts/security-model.md"
+  path = "reference/security-model"
+  linkTitle = "Security model"
   weight = 20
 
 [[pages]]

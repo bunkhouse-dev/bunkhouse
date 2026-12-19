@@ -7,7 +7,7 @@ This document fixes the files in the policy directory, names and IDs, what
 (`admins.chain.json`, `privileged.sig.json`, approval tickets) and the steps by which a
 tool or a host accepts them are defined in [C2](C2-signed-envelopes.md). What a host
 does after it has accepted a bundle is in [C3](C3-host-behaviour.md). What is promised,
-with every stated limit, is in [promises.md](promises.md).
+with every stated limit, is in [security-model.md](security-model.md).
 
 ## Conventions
 
@@ -387,13 +387,14 @@ else the policy says about it, and ends what it is running.
   deleted. What a host does with a bundle that lacks it, and how a host decides that
   an owner is active, is in [C2](C2-signed-envelopes.md#ownership).
 - What the rule promises, and what it does not, is in
-  [promises.md](promises.md#suspended-held-revoked).
+  [security-model.md](security-model.md#suspended-held-revoked).
 
 ### Suspended and revoked
 
 Disabling an admin account through its owner is a **suspension**. It is not the end of
 that person's privileged access. What each of the words below promises, what a host's
-hold adds, and the limits are in [promises.md](promises.md#suspended-held-revoked).
+hold adds, and the limits are in
+[security-model.md](security-model.md#suspended-held-revoked).
 
 - **Suspended:** the unsigned files show the owner as not active. The same files can
   show the owner as active again. A host that saw the suspension records a **hold** on
@@ -507,17 +508,17 @@ an admin and having an admin account are separate things: `sarah` can have
   matches no active person. There are 1 to 32 admins.
 - **Being listed here is what gives signing authority.** A person's status in the
   identity provider does not change it
-  ([promises.md](promises.md#suspended-held-revoked)).
+  ([security-model.md](security-model.md#suspended-held-revoked)).
 - **Security keys are optional.** An admin key is of one of the four types allowed for
   login keys (`people/keys/`), 1 to 4 per admin. With `require_security_keys: true` only
   the two `sk-` types are allowed, and `bunkhouse check` refuses the file until every
   admin key is one. The setting is optional and is either `true` or left out. Only a
   security key needs a touch. A key kept in a file or in an agent signs for whatever can
   use it, so the tools recommend one that asks the admin each time it is used
-  ([L13](promises.md#limits)). A key line may end with a comment, which is for people
-  and is left out of the signed record. **A key may appear only once in the file.** One
-  key under two admin names fails `bunkhouse check`. Over the whole history of the file,
-  a key that was listed under one name is never listed under another (C2).
+  ([L13](security-model.md#limits)). A key line may end with a comment, which is for
+  people and is left out of the signed record. **A key may appear only once in the
+  file.** One key under two admin names fails `bunkhouse check`. Over the whole history
+  of the file, a key that was listed under one name is never listed under another (C2).
 - Each of the three quorums is at least 1 and at most the number of admins. Quorums
   count distinct admins, not keys. The values shown are the defaults, and
   `bunkhouse init` writes them when there are two or more admins.
@@ -599,9 +600,9 @@ The file is needed only when `sync.yaml` exists.
   function. They are not a security boundary.
 - **The function is code in the policy directory, with the sync job's rights.** Whoever
   can accept a change to this file can do what the sync job can
-  ([promises.md](promises.md#limits)). So the sync job holds a read-only credential for
-  the identity provider and write access to the policy directory, and it never holds the
-  bundle key.
+  ([security-model.md](security-model.md#limits)). So the sync job holds a read-only
+  credential for the identity provider and write access to the policy directory, and it
+  never holds the bundle key.
 - **The child never has the identity provider's credentials.** They are not in its
   environment, not in its input and not in any descriptor it holds. The order in which
   the sync job does things does not matter for this.
@@ -1251,7 +1252,7 @@ secrets:
 - The whole entry is signed. The file on the host is `/run/bunkhouse/secrets/<name>`.
 - `machines` holds 1 or more `tag:` references.
 - `reader_group` is one `group:` reference, or absent. Absent means root only. Who is in
-  the group follows the unsigned files ([promises.md](promises.md#limits)).
+  the group follows the unsigned files ([security-model.md](security-model.md#limits)).
 - `env_var` and `home_link` need a `reader_group`. They apply to normal accounts only.
   `env_var` matches `^[A-Z_][A-Z0-9_]{0,63}$`, does not start with `LD_`, and is not
   `PATH`, `HOME`, `SHELL`, `USER`, `LOGNAME`, `IFS`, `ENV` or `BASH_ENV`. `home_link` is
@@ -1283,9 +1284,9 @@ secrets:
   - Example: a change gives the root-only `backup-key` a `reader_group`. Its scope is
     now another one, whatever `generation` says, so the old file can no longer be
     delivered to anyone.
-  - What the scope does not give is in [promises.md](promises.md#limits): a value has
-    no authenticated author, and an older value written for the same scope can be
-    served again.
+  - What the scope does not give is in [security-model.md](security-model.md#limits): a
+    value has no authenticated author, and an older value written for the same scope can
+    be served again.
 - **`status: "removed"`** marks a secret that has gone away. It is the one value of
   `status`, which is otherwise left out. The entry stays, so the
   name is never used for another secret. A removed secret is left out of the snapshot
@@ -1407,7 +1408,8 @@ right can carry a wrapping for somebody else.
   with the value from wherever the organisation keeps it.
 - What a fresh data key and the scope check do not stop: a planted file whose `scope`
   is correct. An encrypted value has no authenticated author, so a recipient sync
-  carries such a value forward like any other ([promises.md](promises.md#limits)).
+  carries such a value forward like any other
+  ([security-model.md](security-model.md#limits)).
 
 **Expected recipients.** One calculation, used by the secrets CLI, by
 `bunkhouse check`, and by `bunkhoused secret reseal`, which serves root-only secrets

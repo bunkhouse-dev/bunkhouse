@@ -43,7 +43,8 @@ machine picks it up within a few minutes. The
 - `native/nss/` holds the small C module that lets the machine look up your team's
   accounts.
 - `docs/contracts/` holds the exact promises and file formats. Start with
-  [promises.md](docs/contracts/promises.md), which also lists every known limit.
+  [security-model.md](docs/contracts/security-model.md), which also lists every known
+  limit.
 - `models/` holds runnable models that check the signing and approval rules.
 - `packaging/` holds the packages, installers and release scripts.
 - `site/` holds the website and docs.

@@ -57,7 +57,7 @@ func (st *State) Describe(s *signing.Snapshot, sec signing.SnapshotSecret) *Summ
 	}
 	for _, t := range sec.Tags {
 		if kinds[t] == string(signing.Delegated) {
-			// C1, follow-up 7, and promises L21.
+			// C1, follow-up 7, and security model L21.
 			sm.Warnings = append(sm.Warnings, fmt.Sprintf("tag:%s is delegated: root on its machines follows the unsigned files, and can read %s", t, sec.Name))
 		}
 	}

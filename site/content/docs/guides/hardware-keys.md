@@ -134,7 +134,7 @@ organisation, with every machine enrolled again. See
 Bunkhouse checks that each signature has the touch flag set and, with
 `require_security_keys`, that every admin key is a security key type. It can't prove
 the key is really a hardware device, and it doesn't require a PIN. See
-[Promises and limits](/docs/reference/promises/).
+[Security model](/docs/reference/security-model/).
 
 ## Next
 

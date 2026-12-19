@@ -15,7 +15,7 @@ unless you'd rather we didn't.
 
 ## What we promise
 
-[Promises and limits](/docs/reference/promises/) lists what Bunkhouse protects against
+[Security model](/docs/reference/security-model/) lists what Bunkhouse protects against
 and every known limit. A way around a promise is a vulnerability. A limit already
 listed there isn't.
 

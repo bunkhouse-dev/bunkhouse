@@ -123,4 +123,4 @@ give that to `bunkhouse machine add --bundle`.
 ## Next
 
 - [Delegated and protected machines](/docs/concepts/delegated-and-protected/)
-- [Promises and limits](/docs/reference/promises/)
+- [Security model](/docs/reference/security-model/)
