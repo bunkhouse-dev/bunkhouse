@@ -147,7 +147,7 @@ X   revocation model: a ticket is never honoured after its `expires_at`, once th
 With `--eight-days` the rules are R, X, and R2 in this form: never honoured under a
 snapshot that dropped the revocation as the 8-day rule allows.
 
-Stated limits (promises.md L33, L34, L36, L37, L38) are witnesses, not rules: each
+Stated limits (security-model.md L33, L34, L36, L37, L38) are witnesses, not rules: each
 must be reached, and is printed with its shortest trace. They do not make the script
 fail. The script exits 0 when every rule holds, every witness and limit is reached and
 every known attack is found.
@@ -1929,7 +1929,7 @@ W_LOGIN_FAULT = "a login is accepted after a reconcile has completed in a clock 
 W_LOGIN_FAULT_LATE = ("a login is accepted after a reconcile has completed in a clock fault, "
                       "past the key's deadline by the true time")
 
-# Stated limits, by their number in promises.md. Each is a witness that must be reached,
+# Stated limits, by their number in security-model.md. Each is a witness that must be reached,
 # and is printed with its shortest trace.
 W_LIMIT = ("limit L38: a key still works after a commit took it away, the agent being "
            "stopped: a removal needs the agent")

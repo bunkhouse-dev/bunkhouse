@@ -174,4 +174,4 @@ grant power need an admin's signature.
 Before you put Bunkhouse on production, read
 [Delegated and protected machines](/docs/concepts/delegated-and-protected/),
 [Admin accounts and signing](/docs/concepts/admin-accounts-and-signing/) and
-[Promises and limits](/docs/reference/promises/).
+[Security model](/docs/reference/security-model/).

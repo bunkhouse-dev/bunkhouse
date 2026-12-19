@@ -97,7 +97,7 @@ before the withdrawal, and a record cleared after the thing is removed. C3 fixes
 
 Every rule holds. A stated limit is a witness that must be reached, and is printed
 with its shortest trace. The limits it reaches, by their number in
-`docs/contracts/promises.md`:
+`docs/contracts/security-model.md`:
 
 - **L33.** A clock that is behind by X honours every window X longer. Up to 300
   seconds behind, the newest bundle is still applied at once.

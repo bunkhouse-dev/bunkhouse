@@ -1,4 +1,4 @@
-# Promises and limits
+# Security model
 
 **Status:** draft, not frozen.
 

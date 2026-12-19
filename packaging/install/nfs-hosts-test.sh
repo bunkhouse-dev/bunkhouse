@@ -51,7 +51,7 @@
 #      SERVER shows it as hers; priya, in 22 groups, writes in the folder of
 #      her 20th group, which only manage-gids allows; root on CLIENT cannot
 #      write or read as root (root_squash); root on CLIENT can still write as
-#      sarah, which root_squash does not stop (promises, L43); and
+#      sarah, which root_squash does not stop (security model, L43); and
 #      bunkhouse status --host on both.
 #   5. Publishes the bundle without NFS, and checks that both agents take it
 #      all away: units, export, drop-in, server and firewall opening, while

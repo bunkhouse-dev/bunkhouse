@@ -10,8 +10,9 @@ or a host accepts or rejects one.
   The rules R1 to R16 are there, under
   [Rules a host applies](C3-host-behaviour.md#rules-a-host-applies).
 - What each layer is trusted for, what each attacker can and cannot do, and every
-  stated limit are in [promises.md](promises.md). Where this document names a limit
-  it gives its number, such as L7, in the list under [Limits](promises.md#limits).
+  stated limit are in [security-model.md](security-model.md). Where this document names
+  a limit it gives its number, such as L7, in the list under
+  [Limits](security-model.md#limits).
 
 ## Terms
 
@@ -72,8 +73,8 @@ C1 defines ownership: an account may have an owner, who is a person, and an owne
 account is disabled while its owner is not an active person. This section says how a
 host reads from a bundle whether an owner is active. What the host then does is in C3
 ([Active or locked](C3-host-behaviour.md#active-or-locked)), and what the rule
-promises is in [promises.md](promises.md#who-is-trusted-for-what). It is written for
-any owned account. In v1.0 the only owned accounts are admin accounts.
+promises is in [security-model.md](security-model.md#who-is-trusted-for-what). It is
+written for any owned account. In v1.0 the only owned accounts are admin accounts.
 
 - An owned account identifies its owner by username and UID.
 - **The owner is active** when the outer payload's `accounts` has an entry with that
@@ -91,12 +92,12 @@ any owned account. In v1.0 the only owned accounts are admin accounts.
   not active on that host for as long as the skip lasts.
 - For admin accounts the owner's name and UID are fixed by the admin signature on the
   snapshot. That an owner is a person is checked by `bunkhouse check` (C1) and not by
-  hosts ([L25](promises.md#limits)).
+  hosts ([L25](security-model.md#limits)).
 
 ## Admin accounts
 
 Root on protected machines lives on a separate account that the unsigned layer never
-touches. The reason is in [promises.md](promises.md#why-two-accounts).
+touches. The reason is in [security-model.md](security-model.md#why-two-accounts).
 
 ### Identity
 
@@ -131,7 +132,7 @@ its sudo rule work is in C3 too ([The window](C3-host-behaviour.md#the-window)).
 
 Three words, used the same way in both contracts. This section holds the format and
 the numbering of a hold. What the three promise, and what they do not, is in
-[promises.md](promises.md#suspended-held-revoked).
+[security-model.md](security-model.md#suspended-held-revoked).
 
 - **Suspended.** The unsigned layer shows the owner as not active. The admin account is
   locked on every host with the next bundle, at once, with no signature from anyone.
@@ -400,8 +401,8 @@ record, so one key cannot count for two admins.
 touch.
 
 A signature shows which key made it, not where the key is kept or whether a person was
-there ([L13](promises.md#limits)). The application string inside an `sk-` key is part of
-the key, and nothing else is required of it.
+there ([L13](security-model.md#limits)). The application string inside an `sk-` key is
+part of the key, and nothing else is required of it.
 
 **The bytes of a signature do not identify anything.** From one ECDSA signature anyone
 can derive a second that also verifies, without the key. So no rule compares
@@ -540,7 +541,7 @@ longer life is a new key under a new `id`.
   neighbours. Version 5 fails `bunkhouse check`, and it fails on every host that walked
   version 4.
 - A host that was pinned at version 4 or later is not covered
-  ([L12](promises.md#limits)).
+  ([L12](security-model.md#limits)).
 - The rule is there because listing an old key again would bring a stolen old key
   back to life.
 
@@ -563,13 +564,13 @@ the new head. Example: a host pinned at version 1 that meets a chain ending at v
 3 checks version 2 against version 1 and version 3 against version 2, even if every
 bundle key in version 2 has expired. If two different records both follow the pinned
 one, each signed by a quorum, the host follows the first it accepts and rejects the
-other from then on ([L9](promises.md#limits)).
+other from then on ([L9](security-model.md#limits)).
 
 **Bundle keys expire.** `bunkhouse check` warns from 21 days before a key's
 `not_after` (C1). If the last usable key expires before admins sign a replacement,
 hosts accept no bundle until a record with a new key is published
-([L32](promises.md#limits)). They need no re-enrollment, and they keep reconciling the
-checkpoint they hold.
+([L32](security-model.md#limits)). They need no re-enrollment, and they keep reconciling
+the checkpoint they hold.
 
 **Every signed object names its record.**
 The snapshot and every ticket carry `admins_head`: the hash of the admins record they
@@ -592,7 +593,7 @@ snapshot that fails this rejects the bundle. A ticket that fails it is dropped.
   still names version 3, so it is still dropped.
 
 **Losing the quorum.** If fewer than `quorum.admins` admins can still sign, the chain
-cannot be extended ([L11](promises.md#limits)).
+cannot be extended ([L11](security-model.md#limits)).
 
 ## Where trust starts
 
@@ -629,9 +630,9 @@ the builder does at a build (C1, check 9). Each is checked by its hash, so any c
 will do. A tool that cannot find one refuses, as it does for any snapshot that does
 not pass rule 3.
 
-**What an old anchor trusts** is [L10](promises.md#limits). Move anchors forward after
-removing an admin. Update the builder's anchor, and give the newest anchor to every
-host that enrolls.
+**What an old anchor trusts** is [L10](security-model.md#limits). Move anchors forward
+after removing an admin. Update the builder's anchor, and give the newest anchor to
+every host that enrolls.
 
 **Tools.** `check`, `build`, `sign`, `approve` and `secret` take the anchor from a
 command-line option, the `BUNKHOUSE_ANCHOR` environment variable, or the user's own
@@ -670,7 +671,7 @@ newest head it has verified, and a snapshot that is not the newest it has verifi
 built on it.
 
 - Two anchors whose records have the same version and different hashes cannot both
-  trust a base. They show a fork of the admins chain ([L9](promises.md#limits)).
+  trust a base. They show a fork of the admins chain ([L9](security-model.md#limits)).
 
 - Example: an admin's laptop has verified head 4 and snapshot 21. A stale copy of the
   policy directory with head 3 and snapshot 18 is refused by `bunkhouse secret`, so
@@ -688,7 +689,7 @@ built on it.
   published that is not built on what the tools remember. Example: every admin's tool
   remembers the accepted 19. Before it is built, someone with write access puts in its
   place another 19, signed on 18 in a change that was never accepted, and the builder
-  publishes that one ([L8](promises.md#limits)). Every tool refuses the base. Tim
+  publishes that one ([L8](security-model.md#limits)). Every tool refuses the base. Tim
   replaces his tool's memory with the builder's anchor, which names 18. His tool now
   shows the published 19 against 18, and he signs the change again as 20.
 
@@ -734,13 +735,14 @@ is reinstalled and enrolled with new keys.
 A host that loses its state, or whose time floor is wrong, is enrolled again. There is
 no command that resets the floor. A host enrolled again starts from empty records: it
 has no holds, no bindings, no kind and no owed teardowns until it records them again
-([L1](promises.md#limits)). What a host keeps is in C3
+([L1](security-model.md#limits)). What a host keeps is in C3
 ([What the host remembers](C3-host-behaviour.md#what-the-host-remembers)).
 
-The limits of enrollment are [L31](promises.md#limits) and [L10](promises.md#limits).
-Set the clock before enrolling, and enroll from the newest anchor. From an older one,
-someone with a bundle key can hand the host a never-accepted snapshot built on that
-anchor, and the host is then stranded ("Privileged snapshot").
+The limits of enrollment are [L31](security-model.md#limits) and
+[L10](security-model.md#limits). Set the clock before enrolling, and enroll from the
+newest anchor. From an older one, someone with a bundle key can hand the host a
+never-accepted snapshot built on that anchor, and the host is then stranded ("Privileged
+snapshot").
 
 ## Privileged snapshot
 
@@ -921,7 +923,7 @@ holds on them ("Suspended, held, revoked"). It is a change of content.
 **A signature authorises, wherever the file is.** A host cannot see the policy
 directory. A signed snapshot or admins record in a proposed change that was never
 accepted verifies exactly like the accepted one on a host that holds what it was built
-on, and anyone who holds a bundle key can deliver it ([L7](promises.md#limits)).
+on, and anyone who holds a bundle key can deliver it ([L7](security-model.md#limits)).
 
 - Sign last, on the state that will be accepted.
 - If a signed change is abandoned, bump the snapshot of the accepted policy once, and
@@ -929,14 +931,14 @@ on, and anyone who holds a bundle key can deliver it ([L7](promises.md#limits)).
   from then on, because it is not built on the bump.
   - Once the bump is published, the route through write access to the policy
     directory is closed: the abandoned snapshot's `prev` does not name the published
-    snapshot, so the release check refuses it ([L8](promises.md#limits)).
+    snapshot, so the release check refuses it ([L8](security-model.md#limits)).
   - Until a host takes the bump, someone with a bundle key can still hand it the
     abandoned snapshot, which is built on what the host holds. That host is then
     stranded (below). No bump brings it back.
 - A stolen bundle key is answered by replacing it. That starts a new admins record,
   which ends every snapshot signed under the old one.
 - A host that followed an abandoned admins record is enrolled again, as a stranded
-  host is ([L9](promises.md#limits)).
+  host is ([L9](security-model.md#limits)).
 
 **Two snapshots with one number: a policy fork.** If two proposed changes both sign
 `policy_serial` 19 with different content, then once one is accepted the other fails
@@ -1051,7 +1053,7 @@ active owner.
   It is dropped and must be approved again, as a new ticket with a new ID.
 
 **A ticket follows the account and the tag.** This is intended, and the tools show it
-([L14](promises.md#limits)).
+([L14](security-model.md#limits)).
 
 - A ticket names an account. The keys are whatever the snapshot gives that account
   when the ticket is used. A ticket approved while `sarah-admin` had one key also
@@ -1079,7 +1081,7 @@ active owner.
   (C1).
 - An `approval_id` never repeats. `bunkhouse approve` draws each ID at random, a
   ticket file is named by its ID, and `bunkhouse check` refuses a new ticket whose ID
-  is on a line of `approvals/revoked` (C1; [L25](promises.md#limits)).
+  is on a line of `approvals/revoked` (C1; [L25](security-model.md#limits)).
 - A host remembers every revoked `approval_id` it has accepted, and forgets them only
   when it commits a bundle with a later admins record. The record is C3's
   ([What the host remembers](C3-host-behaviour.md#what-the-host-remembers)). Example:
@@ -1088,7 +1090,8 @@ active owner.
   still refuse the ticket.
 - **Leaving a ticket out is not revoking it.** Deleting a ticket's file, or leaving a
   ticket out of a bundle, withdraws it on hosts for now (R1). The ticket is still
-  signed ([L15](promises.md#limits)). To end a ticket early for certain, revoke it.
+  signed ([L15](security-model.md#limits)). To end a ticket early for certain, revoke
+  it.
 
 ## Secrets
 
@@ -1202,8 +1205,9 @@ snapshot. The name and the generation agree, but A's file holds a scope computed
 fails and the live credential does not reach the group. The file from generation 1,
 put back, fails the same way.
 
-What the scope does **not** give is in promises.md: [L18](promises.md#limits),
-[L19](promises.md#limits) and [L20](promises.md#limits).
+What the scope does **not** give is in security-model.md:
+[L18](security-model.md#limits), [L19](security-model.md#limits) and
+[L20](security-model.md#limits).
 
 How a secret reaches a reader group, who its readers are on a host, and how it is
 handed to the units in `services` is in C3
@@ -1418,7 +1422,7 @@ step 2, against the published state, which the published bundle's `source_id` na
 3. **The builder's own record.** Whether the builder keeps a record of what it last
    published, and what it does when the publishing location disagrees with that
    record, is not fixed here. What a publishing location that goes backwards can do
-   without one is [L30](promises.md#limits).
+   without one is [L30](security-model.md#limits).
 4. **Order.** If the policy directory's epoch equals the published one: the new
    `serial` is the published `serial` plus one, and the state being built must be the
    published state or an accepted state after it. If it is not, the build is stale and

@@ -13,8 +13,8 @@ secret for a recipient sync ("Resealing a root-only secret").
 
 Not here: file formats and the steps by which a signed object is accepted or rejected
 ([C1](C1-policy-repo.md), [C2](C2-signed-envelopes.md)); what each attacker can and
-cannot do, and every stated limit ([promises.md](promises.md#limits), which this
-document links to and does not restate); the files the login-path programs read
+cannot do, and every stated limit ([security-model.md](security-model.md#limits), which
+this document links to and does not restate); the files the login-path programs read
 ([C4](C4-login-path-files.md)) and how the agent's state is stored ([C5](C5-agent-state.md)).
 
 **Terms.** Snapshot, outer payload, normal account, admin account, locked entry, owner,
@@ -57,7 +57,8 @@ host commits a snapshot in which the account's `since` is higher than the hold's
 number. If that same bundle still shows the owner as not active, a new hold is recorded
 at once. A hold has no time limit. A skip under R9 locks an account while it lasts and
 records no hold. Its detail is in [C2](C2-signed-envelopes.md#suspended-held-revoked),
-and what a hold promises is in [promises.md](promises.md#suspended-held-revoked).
+and what a hold promises is in
+[security-model.md](security-model.md#suspended-held-revoked).
 
 ## The window
 
@@ -278,14 +279,14 @@ is not added on this host. Both happen when a fresh bundle arrives.
   it has the revocations that the current snapshot carries, which are all of them as
   long as the rules of C1 were kept when it was signed. It has no holds, no bindings
   and no owed teardowns, and it is given its kind again
-  ([L1](promises.md#limits)).
+  ([L1](security-model.md#limits)).
 
 **A wrong clock**, in three lines. A wall clock that is ahead fails closed: every
 deadline passes early, and `now` moves back when the clock is corrected. A wall clock
 that is behind the floor leaves the agent's own checks on the floor, while sudo and the
 key lookup run late by the difference; past 600 seconds it is a clock fault. A wall
 clock that is behind while the floor is no later cannot be seen from the host. What
-each of these costs is stated once, in [promises.md](promises.md#limits).
+each of these costs is stated once, in [security-model.md](security-model.md#limits).
 
 ### Clock fault
 
@@ -344,7 +345,8 @@ A lapse followed by a fresh bundle that still grants the thing ends nothing: the
 or membership is written again. A lapse followed by a bundle that no longer grants it
 becomes a loss by policy, and R14 applies then.
 
-What an open session keeps through a lapse is in [promises.md](promises.md#limits).
+What an open session keeps through a lapse is in
+[security-model.md](security-model.md#limits).
 
 ### What ends each thing
 
@@ -465,7 +467,7 @@ back what enrollment changed.
     one, and this rule applies to admin accounts only.
   - A new host starts with an empty table. It cannot tell whether the first bindings it
     sees match files that were already on its disks. What planted bindings cost is in
-    [promises.md](promises.md#limits).
+    [security-model.md](security-model.md#limits).
 - **R10. Counters only go up.** `serial` within an epoch; `epoch` and the admins
   `version` always. The same number with different bytes is rejected. A new snapshot
   is the held one or built on it (C2, step 8), so `policy_serial` goes up by exactly
@@ -554,7 +556,7 @@ The encrypted document and its `scope` are defined in
 - A secret that fails this, or any other delivery rule of C2, is not delivered. Any
   copy delivered earlier is removed, and the failure is reported with its reason.
 - Which secrets a stolen bundle key cannot reach is a promise, stated in
-  [promises.md](promises.md#the-attackers).
+  [security-model.md](security-model.md#the-attackers).
 
 ### Delivery to a reader group
 
@@ -579,7 +581,7 @@ processes:
 - **If such a process is still there, nothing new is delivered to the group.** The
   delivery waits, is reported and is tried again at the next reconcile.
 - What this rule cannot stop, a prepared set-group-ID file among other things, is in
-  [promises.md](promises.md#limits).
+  [security-model.md](security-model.md#limits).
 
 ### Readers
 
