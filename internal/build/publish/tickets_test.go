@@ -22,7 +22,7 @@ func (k softKey) SignSSH(t testing.TB, namespace string, msg []byte) string {
 
 // The builder carries a ticket only when it passes under the head, has not
 // expired by the bundle's issued_at and is not revoked, sorted by
-// approval_id (C2, "What the builder guarantees").
+// approval_id (C2, "What the builder ensures").
 func TestLiveTickets(t *testing.T) {
 	o := buildtest.New(t, softKey{sshsigtest.NewSoftKeyFromSeed(t, sshsig.KeyTypeEd25519, "", "tickets/tim")}, "tickets")
 	o.AddAdminKeys("tim", signingtest.LoginKey("tim-admin").String()+" laptop")

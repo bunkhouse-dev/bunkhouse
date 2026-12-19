@@ -2,7 +2,7 @@
 
 **Status:** draft, not frozen.
 
-This page describes how Bunkhouse is designed to behave, and is not a warranty:
+This page describes how Bunkhouse is designed to behave. It is not a warranty.
 Bunkhouse is provided as is under the [Apache 2.0 license](../../LICENSE).
 
 It states who is trusted for what, what Bunkhouse protects against and its limits, each

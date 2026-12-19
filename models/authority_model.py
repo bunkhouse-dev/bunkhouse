@@ -1379,7 +1379,7 @@ def ticket_moves(st: State):
 
 
 def eligible(st: State) -> list:
-    """The tickets the honest builder writes into a bundle (C2, "What the builder guarantees")."""
+    """The tickets the honest builder writes into a bundle (C2, "What the builder ensures")."""
     M = SNAPS.objs[st.main]
     H = RECS.objs[M.under]
     gone = sinfo(st.main)[1]

@@ -387,7 +387,7 @@ var ErrTooManyTickets = errors.New("publish: more live tickets than a bundle car
 
 // liveTickets returns the tickets of p that a bundle issued at issuedAt
 // carries in approvals, sorted by approval_id. C2, "What the builder
-// guarantees": "Tickets are written sorted by approval_id. A ticket is left
+// ensures": "Tickets are written sorted by approval_id. A ticket is left
 // out when its expires_at is at or before the bundle's issued_at, when it
 // does not pass under the head (its admins_head names an earlier record, or
 // its signatures fall short), and when it is revoked."

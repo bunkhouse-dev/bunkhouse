@@ -1,6 +1,6 @@
 /*
  * A table generator for tests: writes the bytes C4 ("What the writer
- * guarantees") requires for a set of accounts and groups. It shares no code
+ * ensures") requires for a set of accounts and groups. It shares no code
  * with the reader, its CRC-32 included.
  */
 #ifndef BH_GEN_H

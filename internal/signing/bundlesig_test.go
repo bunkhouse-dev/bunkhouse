@@ -18,7 +18,7 @@ const (
 	ruleBundlePass  = `Bundle signatures: "A bundle passes with one signature that verifies under a key in the head's bundle_keys whose not_after is later than now."`
 	ruleBundleSkip  = `Bundle signatures: "An entry whose key_id the head does not list is passed over, and so is one whose key has expired or whose signature does not verify."`
 	ruleBundleEqual = `Bundle signatures: "A key whose not_after equals now has expired."`
-	ruleBuilder     = `Outer bundle, what the builder guarantees: "The payload is in canonical form, although hosts do not require it."`
+	ruleBuilder     = `Outer bundle, what the builder ensures: "The payload is in canonical form, although hosts do not require it."`
 )
 
 func unhex(t *testing.T, s string) []byte {

@@ -130,7 +130,7 @@ by name.
   with the starting value and the final value both inverted).
 - A table with no records is valid.
 
-### What the writer guarantees
+### What the writer ensures
 
 - Every member in a group's list is the name of an account record in the same table.
   An account's list has a GID exactly when the group record with that GID lists the
