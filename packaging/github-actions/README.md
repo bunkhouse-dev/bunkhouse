@@ -88,7 +88,9 @@ GitHub allows it.
   anchor still works; a newer one trusts less history.
 - **Rotate the bundle key before it expires.** Admins add the new key to
   `admins.yaml` and sign; then replace the `BUNKHOUSE_BUNDLE_KEY` secret. A key lives
-  at most 90 days, and `bunkhouse check` warns from 21 days before.
+  at most 90 days. `bunkhouse check` warns from 21 days before, and from 14 days before
+  `bunkhouse build` warns and the workflow's `expiry` job opens one issue in the policy
+  repository so it is not missed.
 - **Rotate the build job's deploy key** with `bunkhouse init --repair` after deleting
   the old deploy key, or by hand as in step 2: add the new key, replace the secret,
   then delete the old key.

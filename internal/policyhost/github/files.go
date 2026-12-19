@@ -220,7 +220,8 @@ func buildWorkflow(branch, environment, version, devSource, directory string) []
 #
 # After each publish, the tailscale job puts the Tailscale SSH rules into
 # Bunkhouse's block of the tailnet policy file, when the build job's
-# secrets hold a Tailscale OAuth client.
+# secrets hold a Tailscale OAuth client. From 14 days before the bundle key
+# expires, the expiry job opens one issue in this repository.
 
 name: bunkhouse build
 
@@ -258,9 +259,12 @@ jobs:
     if: github.ref == 'refs/heads/` + branch + `'
     runs-on: ubuntu-24.04
 ` + envLine + `    timeout-minutes: 15
+    outputs:
+      expiry_warning: ${{ steps.build.outputs.expiry_warning }}
     steps:
 ` + install(version, devSource) + `
-` + verify + `      - name: Build and publish bundle.json
+` + verify + `      - id: build
+        name: Build and publish bundle.json
         env:
           BUNKHOUSE_ANCHOR: ${{ vars.BUNKHOUSE_ANCHOR }}
           BUNKHOUSE_PUBLISH: ${{ vars.BUNKHOUSE_PUBLISH }}
@@ -280,8 +284,17 @@ jobs:
             recover) args+=(--recover-above "$RECOVER_ABOVE") ;;
             *) echo "unknown mode: $MODE" >&2; exit 2 ;;
           esac
-          bunkhouse build "${args[@]}"
-` + tailscaleJob(envLine, version, devSource))
+          errfile=$(mktemp)
+          trap 'rm -f "$errfile"' EXIT
+          rc=0
+          bunkhouse build "${args[@]}" 2>"$errfile" || rc=$?
+          cat "$errfile" >&2
+          if [ "$rc" -ne 0 ]; then exit "$rc"; fi
+          if warn=$(grep -m 1 '^warning: the bundle key ' "$errfile"); then
+            echo "::warning title=Bundle key expiring::$warn"
+            printf 'expiry_warning=%s\n' "$warn" >> "$GITHUB_OUTPUT"
+          fi
+` + tailscaleJob(envLine, version, devSource) + expiryJob())
 }
 
 // The build job's secrets that hold the Tailscale OAuth client, which
@@ -338,6 +351,43 @@ func tailscaleJob(envLine, version, devSource string) string {
             echo "::error title=Tailscale SSH rules::bunkhouse tailscale sync failed or warned; bundle.json is published all the same. The log above says what to fix."
             exit 1
           fi
+`
+}
+
+// expiryJob is the build workflow's third job: when the build job warns that
+// the bundle key is within 14 days of expiring, it opens one issue in the
+// policy repository so admins see it before builds stop. It runs only when
+// build warned and holds none of the publish environment's secrets.
+func expiryJob() string {
+	return `
+  expiry:
+    # Opens one issue when the bundle key is within 14 days of expiring, so
+    # admins see it before builds stop. Runs only when build warned, with
+    # none of the publish environment's secrets.
+    needs: build
+    if: needs.build.outputs.expiry_warning != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open an issue before the bundle key expires
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WARN: ${{ needs.build.outputs.expiry_warning }}
+        run: |
+          set -euo pipefail
+          key=$(printf '%s\n' "$WARN" | sed -n 's/^warning: the bundle key \([^ ]*\) expires at \([^,]*\),.*/\1/p')
+          at=$(printf '%s\n' "$WARN" | sed -n 's/^warning: the bundle key \([^ ]*\) expires at \([^,]*\),.*/\2/p')
+          day=${at%%T*}
+          title="Bundle key ${key:-active} expires on ${day:-soon}"
+          titles=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 100 --json title --jq '.[].title')
+          if printf '%s\n' "$titles" | grep -qxF "$title"; then
+            echo "An open issue already tracks this: $title"
+            exit 0
+          fi
+          body=$(printf '%s\n\nReplace the bundle key before it expires:\n\n    bunkhouse bundle-key replace\n    bunkhouse sign\n    bunkhouse bundle-key install\n\nRun bunkhouse bundle-key install once the signed change is merged.\n' "$WARN")
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
 `
 }
 

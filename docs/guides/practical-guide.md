@@ -98,7 +98,10 @@ applies.
   job holds the bundle key. A stolen bundle key cannot grant root on a protected
   machine, but until it expires it can do everything a merge can. Run the job where
   code from pull requests never runs.
-- **Put the bundle key's expiry in a calendar.** A bundle key lives at most 90 days.
+- **Plan to replace the bundle key before it expires.** A bundle key lives at most 90
+  days. On GitHub, the build workflow warns and opens an issue in the policy repo 14
+  days before it expires (and `bunkhouse check` warns from 21 days before); putting the
+  date in a calendar is still good practice.
   Replacing it changes the admins file, so with the defaults two admins have to sign
   at least that often, and live tickets are approved again afterwards.
   `bunkhouse bundle-key replace` makes the new key and adds it to the admins file for

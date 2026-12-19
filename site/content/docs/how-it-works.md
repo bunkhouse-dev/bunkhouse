@@ -81,8 +81,9 @@ Ansible, or whatever you use now, for the rest.
 
 ## The bundle key
 
-The bundle key lasts 90 days at most, so put its expiry in your calendar. To replace
-it:
+The bundle key lasts 90 days at most. On GitHub, the build workflow warns and opens an
+issue in your policy repo 14 days before it expires (and `bunkhouse check` warns from 21
+days before). Putting the date in your calendar is still good practice. To replace it:
 
 ```sh
 bunkhouse bundle-key replace
