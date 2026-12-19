@@ -1,0 +1,15 @@
+{{- /*
+The block that ends most marketing pages: a heading, a line, a button and a
+link. Takes a dict: title, text (HTML), primary and secondary, each a slice of
+label and URL.
+*/ -}}
+<section aria-labelledby="next-h" class="next">
+  <div class="next-inner">
+    <h2 id="next-h">{{ .title }}</h2>
+    <p>{{ .text | safeHTML }}</p>
+    <div class="next-actions">
+      <a href="{{ index .primary 1 }}" class="btn">{{ index .primary 0 }}</a>
+      <a href="{{ index .secondary 1 }}" class="link-strong">{{ index .secondary 0 }}</a>
+    </div>
+  </div>
+</section>

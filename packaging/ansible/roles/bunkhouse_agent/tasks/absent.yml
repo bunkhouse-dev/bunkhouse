@@ -1,0 +1,30 @@
+# Removing the package runs bunkhoused unenroll on an enrolled machine,
+# which puts it back as it was and leaves homes in place. If unenrolling
+# fails, the package stays installed and apt or dnf says why.
+
+- name: Remove the package, which unenrolls the machine
+  ansible.builtin.apt:
+    name: bunkhouse
+    state: absent
+    purge: "{{ bunkhouse_purge | bool }}"
+  when: not bunkhouse_rpm and bunkhouse_pkg.rc == 0 and (bunkhouse_pkg.stdout is match('^installed ') or bunkhouse_purge | bool)
+
+- name: Remove the package with dnf, which unenrolls the machine
+  ansible.builtin.dnf:
+    name: bunkhouse
+    state: absent
+  when: bunkhouse_rpm and bunkhouse_pkg.rc == 0
+
+# rpm has no purge, so the role does what the .deb's purge does: removes
+# what Bunkhouse keeps beyond the package. Homes are never touched.
+- name: Remove what is left of Bunkhouse, as purging the .deb does
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop: [/var/lib/bunkhouse, /etc/bunkhouse]
+  when: bunkhouse_rpm and bunkhouse_purge | bool
+
+- name: Remove the role's record
+  ansible.builtin.file:
+    path: "{{ bunkhouse_record }}"
+    state: absent

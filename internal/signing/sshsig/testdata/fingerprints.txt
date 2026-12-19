@@ -1,0 +1,11 @@
+ecdsa-sk-notouch SHA256:KKHTHwrCDP61/8hIsfMiZypbGSgjogSQ1zdArfZQqo8
+ecdsa-sk-other SHA256:EyoBh2Q+KfOd1Gv9LMcdFbgBi2JRXNQFsRxsxmbz/So
+ecdsa-sk-pin SHA256:E8vMBUWbrzxBUsrFsDKaY81rH0+x9fBK2qV/DwsGruU
+ecdsa-sk SHA256:0czts/fXPYhhK+44n/w63WqgH+KpgSRJiqxCezVUlms
+ed25519-sk-notouch SHA256:WPTdtW0+EVSVTsKfl+ylAxq1J4siQUzenAgeYhIqpe8
+ed25519-sk-other SHA256:kwq+/N+ql3HRS6AMPvTzR/Vk1CxRaIYg+rT7YIwGnkQ
+ed25519-sk-pin SHA256:khUq/4ZDEfPGb30y9jn5YT5ceIHb04f23hQu+7R78Oc
+ed25519-sk SHA256:JGanfTTWvd8IwV3DSXqA2UqwU9YxMZMl6+J5tHUx0kQ
+plain-ecdsa SHA256:0HfCPhVLZ+rNfAJHTSB5Gvcn0uU0c81CMcyT4pb3ji0
+plain-ed25519 SHA256:7t1wP59QkKoWXvCOOYL7PHYfxhkrk/wNihQBB58VL7Y
+plain-rsa SHA256:gsrC4C7za34U1R6YFJm8GivywA4SEYHUMR5y8+8R120

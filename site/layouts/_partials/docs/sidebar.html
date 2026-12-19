@@ -1,0 +1,22 @@
+{{- /* The docs' own menu, in seven parts. The page shown is marked. */ -}}
+{{- $here := . }}
+{{- $docs := site.GetPage "/docs" }}
+<nav aria-label="Docs">
+  <a class="docs-home" href="{{ $docs.RelPermalink }}"{{ if eq $here $docs }} aria-current="page"{{ end }}>Docs home</a>
+  {{- range slice
+    (dict "title" "Get started" "pages" (slice (site.GetPage "/docs/get-started") (site.GetPage "/docs/install") (site.GetPage "/docs/ssh-setup") (site.GetPage "/docs/how-it-works")))
+    (dict "title" "Concepts" "pages" (site.GetPage "/docs/concepts").Pages.ByWeight)
+    (dict "title" "Guides" "pages" (site.GetPage "/docs/guides").Pages.ByWeight)
+    (dict "title" "Integrations" "pages" (site.GetPage "/docs/integrations").Pages.ByWeight)
+    (dict "title" "Moving in and out" "pages" (site.GetPage "/docs/moving-in-and-out").Pages.ByWeight)
+    (dict "title" "Command reference" "class" "cmd" "pages" ((slice (site.GetPage "/docs/commands")) | append (site.GetPage "/docs/commands").Pages.ByWeight))
+    (dict "title" "Reference" "pages" (site.GetPage "/docs/reference").Pages.ByWeight)
+  }}
+  <h2>{{ .title }}</h2>
+  <ul{{ with .class }} class="{{ . }}"{{ end }}>
+    {{- range .pages }}
+    <li><a href="{{ .RelPermalink }}"{{ if eq . $here }} aria-current="page"{{ end }}>{{ if eq .Path "/docs/commands" }}All commands{{ else }}{{ .LinkTitle }}{{ end }}</a></li>
+    {{- end }}
+  </ul>
+  {{- end }}
+</nav>

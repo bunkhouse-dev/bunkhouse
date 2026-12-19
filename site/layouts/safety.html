@@ -1,0 +1,43 @@
+{{ define "main" }}
+<main class="mk">
+<div class="wrap-narrow page-end">
+  <section class="intro intro-safety">
+    <h1 class="page-title">Safe to try on machines people depend on.</h1>
+    <p class="lede">Bunkhouse adds accounts beside the ones you have, and never takes any away. Taking it off removes what it added and leaves people's files. Try it on one dev box first.</p>
+  </section>
+  <section class="topic">
+    <h2>Built on tools you already trust</h2>
+    <p>Every account Bunkhouse makes is a real Linux account. People log in with OpenSSH and their own keys, use <code>sudo</code>, and own their files with ordinary Unix permissions. On RHEL, SELinux stays on. Bunkhouse replaces none of these.</p>
+    <p>What it adds is the part that decides who gets in, so it checks every step.</p>
+    <ul class="checks">
+      <li><strong>Every policy is signed.</strong> A machine refuses a policy that's unsigned, altered, signed with an expired key or older than the one it has.</li>
+      <li><strong>Power needs an admin's signature.</strong> On protected machines, a stolen build key or a bad merge can't grant sudo or make an admin account.</li>
+      <li><strong>Logins don't depend on a server.</strong> Each login reads the machine's own checked copy, with nothing fetched over the network. There are no passwords to steal, and logins keep working offline, for a week by default.</li>
+    </ul>
+  </section>
+  <section class="topic">
+    <h2>What it never touches</h2>
+    <p>Root and every local account keep their passwords, SSH keys and sudo rules. If you could log in as root over SSH or at the console before, you still can.</p><p>If a local account already has a name or ID that Bunkhouse would use, Bunkhouse leaves that account alone and tells you about the clash.</p>
+  </section>
+  <section class="topic">
+    <h2>Moving off a shared account</h2>
+    <p>Your shared <code>ubuntu</code> account keeps working. Everyone gets their own account next to it and moves their files over when they're ready.</p><p>When nobody needs the shared account any more, take its keys off yourself. Bunkhouse never deletes a local account.</p>
+  </section>
+  <section class="topic">
+    <h2>If something goes wrong</h2>
+    <p>If a new policy can't be fetched, or fails its checks, the machine keeps what it has and tries again a few minutes later.</p><p>On the machine, one command says what it last applied, and anything it refused and why.</p><pre class="term">$ sudo bunkhouse status --host</pre>
+  </section>
+  <section class="topic">
+    <h2>Taking it off</h2>
+    <p>Removing the package takes out what Bunkhouse added: its accounts' keys, sudo rules, group memberships and secrets, and its login settings. If enrolling switched the machine to classic sudo, it switches back.</p><p>People's homes and shared folders stay, with their files. Those files keep their numeric owners, so <code>ls -l</code> shows a number where a name was. <a href="{{ partial "url.html" "/docs/moving-in-and-out/uninstalling" }}">Uninstalling</a> has the details.</p><p>If it can't undo something, the package stays installed and says what to fix, instead of leaving the machine half done.</p><pre class="term">$ sudo apt remove bunkhouse
+$ sudo dnf remove bunkhouse   # RHEL family</pre>
+  </section>
+</div>
+{{ partial "next.html" (dict
+  "title" "Read the docs"
+  "text" "The docs go step by step from your first dev box to protected production machines, and spell out exactly what Bunkhouse promises and where each promise stops."
+  "primary" (slice "Read the docs" (partial "url.html" "/docs"))
+  "secondary" (slice "Want help? We do onboarding →" (partial "url.html" "/support"))
+) }}
+</main>
+{{ end }}

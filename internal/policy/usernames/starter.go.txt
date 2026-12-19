@@ -1,0 +1,119 @@
+package usernames
+
+// The username rule. The sync job calls Username once for each new person,
+// with attempt 0, 1, 2 and so on until the name is free. A name is never
+// computed again once it is given, so changing this file changes only the
+// names of people who join later.
+//
+// The rule: the first letter of the given name and the whole family name,
+// in lower case, letters a-z only. Ana Okafor is aokafor. On a clash it
+// takes more letters of the given name (anokafor, anaokafor), then adds a
+// number (aokafor2, aokafor3). A name with no letters a-z falls back to
+// the email's local part, letters and digits only.
+
+import (
+	"strconv"
+	"strings"
+)
+
+// maxLen is the longest username C1 allows.
+const maxLen = 26
+
+func Username(email, givenName, familyName string, attempt int) string {
+	given, family := letters(givenName), letters(familyName)
+	if given == "" && family == "" {
+		return fallback(email, attempt)
+	}
+	if given == "" || family == "" {
+		// One name only: use it whole, then numbers.
+		return numbered(given+family, attempt, 1)
+	}
+	if attempt < len(given) {
+		return cut(given[:attempt+1] + family)
+	}
+	return numbered(given[:1]+family, attempt, len(given))
+}
+
+// numbered is base on the first attempts, and base with a number from 2
+// once first attempts have been used.
+func numbered(base string, attempt, first int) string {
+	if attempt < first {
+		return cut(base)
+	}
+	n := strconv.Itoa(attempt - first + 2)
+	return cut(base[:min(len(base), maxLen-len(n))]) + n
+}
+
+// fallback is the email's local part with everything but a-z and 0-9
+// taken out, starting with a letter.
+func fallback(email string, attempt int) string {
+	local := strings.ToLower(strings.Split(email, "@")[0])
+	keep := strings.Map(func(r rune) rune {
+		if r >= 'a' && r <= 'z' || r >= '0' && r <= '9' {
+			return r
+		}
+		return -1
+	}, local)
+	if keep == "" || keep[0] < 'a' {
+		keep = "u" + keep
+	}
+	return numbered(keep, attempt, 1)
+}
+
+// letters lowers a name, turns common accented letters into their plain
+// letter, and keeps a-z only: "Smith-Jones" is smithjones, "van der Berg"
+// vanderberg, "Zoë" zoe.
+func letters(name string) string {
+	return strings.Map(func(r rune) rune {
+		r = fold(r)
+		if r >= 'a' && r <= 'z' {
+			return r
+		}
+		return -1
+	}, strings.ToLower(name))
+}
+
+// fold maps a lower-case accented Latin letter to its plain letter.
+func fold(r rune) rune {
+	switch r {
+	case 'à', 'á', 'â', 'ã', 'ä', 'å', 'ā', 'ă', 'ą':
+		return 'a'
+	case 'ç', 'ć', 'č':
+		return 'c'
+	case 'ď', 'đ':
+		return 'd'
+	case 'è', 'é', 'ê', 'ë', 'ē', 'ė', 'ę', 'ě':
+		return 'e'
+	case 'ğ':
+		return 'g'
+	case 'ì', 'í', 'î', 'ï', 'ī', 'į', 'ı':
+		return 'i'
+	case 'ł', 'ľ':
+		return 'l'
+	case 'ñ', 'ń', 'ň':
+		return 'n'
+	case 'ò', 'ó', 'ô', 'õ', 'ö', 'ø', 'ō', 'ő':
+		return 'o'
+	case 'ř':
+		return 'r'
+	case 'ß', 'ś', 'š', 'ş':
+		return 's'
+	case 'ť', 'ţ':
+		return 't'
+	case 'ù', 'ú', 'û', 'ü', 'ū', 'ů', 'ű':
+		return 'u'
+	case 'ý', 'ÿ':
+		return 'y'
+	case 'ź', 'ż', 'ž':
+		return 'z'
+	}
+	return r
+}
+
+// cut keeps a name within maxLen.
+func cut(s string) string {
+	if len(s) > maxLen {
+		return s[:maxLen]
+	}
+	return s
+}

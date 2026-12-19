@@ -1,0 +1,6 @@
+Contact: mailto:security@bunkhouse.io
+Contact: https://github.com/bunkhouse-dev/bunkhouse/security/advisories/new
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://bunkhouse.io/.well-known/security.txt
+Policy: https://bunkhouse.io/security/

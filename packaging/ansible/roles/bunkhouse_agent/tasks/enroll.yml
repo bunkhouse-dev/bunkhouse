@@ -1,0 +1,109 @@
+# bunkhoused enroll changes nothing on a machine enrolled with the same
+# anchor and bundle, and does not keep the tags, which are only for the
+# entry it prints. So the role keeps its own record of what it enrolled the
+# machine with, and compares the variables with it.
+
+- name: Read the role's record
+  ansible.builtin.slurp:
+    src: "{{ bunkhouse_record }}"
+  register: bunkhouse_record_file
+  failed_when: false
+
+- name: Read whether the machine is enrolled
+  ansible.builtin.stat:
+    path: /etc/bunkhouse/agent.json
+  register: bunkhouse_config
+
+- name: Compare the variables with the record
+  ansible.builtin.set_fact:
+    bunkhouse_had: "{{ (bunkhouse_record_file.content | b64decode | from_json) if 'content' in bunkhouse_record_file else {} }}"
+
+- name: Refuse to change the machine in place
+  when: bunkhouse_had | length > 0
+  block:
+    - name: Refuse another organisation or bundle
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - bunkhouse_had.anchor == bunkhouse_anchor
+          - bunkhouse_had.bundle == bunkhouse_bundle
+        fail_msg: >-
+          This machine is enrolled with the anchor {{ bunkhouse_had.anchor }} and the bundle
+          at {{ bunkhouse_had.bundle }}. To enroll it with others, run the role once with
+          bunkhouse_state absent, which unenrolls it, and then again.
+
+    - name: Refuse another kind
+      ansible.builtin.assert:
+        quiet: true
+        that: bunkhouse_had.kind == bunkhouse_kind
+        fail_msg: >-
+          This machine was enrolled as {{ bunkhouse_had.kind }}, and bunkhouse_kind says
+          {{ bunkhouse_kind }}. A machine keeps its kind for life (C1, "Machine tags"): to change
+          it, take its entry out of machines/enrolled.yaml, reinstall the machine and enroll it
+          again. Nothing was changed.
+
+    - name: Refuse another name
+      ansible.builtin.assert:
+        quiet: true
+        that: bunkhouse_name | length == 0 or bunkhouse_had.name == bunkhouse_name
+        fail_msg: >-
+          This machine was enrolled as {{ bunkhouse_had.name }}, and bunkhouse_name says
+          {{ bunkhouse_name }}. A machine's name is part of its signed entry and does not change.
+          Nothing was changed.
+
+    - name: Refuse other tags
+      ansible.builtin.assert:
+        quiet: true
+        that: (bunkhouse_had.tags | sort) == (bunkhouse_want_tags | sort) or bunkhouse_retag | bool
+        fail_msg: >-
+          This machine was enrolled with the tags {{ bunkhouse_had.tags | join(', ') }}, and
+          bunkhouse_tags says {{ bunkhouse_want_tags | join(', ') }}. The role does not change
+          tags: they are the machine's signed entry in machines/enrolled.yaml. Change them there,
+          to tags of the same kind, and sign; then run the role once with bunkhouse_retag true to
+          record the new ones. Nothing was changed.
+
+- name: Enroll the machine
+  ansible.builtin.command:
+    argv: >-
+      {{ ['bunkhoused', 'enroll', '-anchor', bunkhouse_anchor, '-bundle', bunkhouse_bundle,
+          '-tags', bunkhouse_want_tags | join(','), '-kind', bunkhouse_kind, '-wait', bunkhouse_enroll_wait]
+         + (['-name', bunkhouse_name] if bunkhouse_name | length > 0 else []) }}
+  register: bunkhouse_enroll
+  when: not bunkhouse_config.stat.exists or bunkhouse_had | length == 0
+  # 3: set up, and no bundle lists the machine yet. 4: the bundle's
+  # repository does not let the machine's key read it yet.
+  failed_when: bunkhouse_enroll.rc not in [0, 3, 4]
+  changed_when: true
+
+- name: Show the machine's entry for bunkhouse machine accept
+  ansible.builtin.debug:
+    msg: "{{ bunkhouse_enroll.stdout_lines + (['', bunkhouse_not_yet] if bunkhouse_enroll.rc == 4 else []) }}"
+  vars:
+    bunkhouse_not_yet: >-
+      The repository of the bundle does not let this machine read it yet. Run bunkhouse machine
+      accept with the entry above, then run the role again to finish enrolling.
+  when: bunkhouse_enroll is not skipped
+
+- name: Make the directory of the record
+  ansible.builtin.file:
+    path: "{{ bunkhouse_record | dirname }}"
+    state: directory
+    mode: "0755"
+
+- name: Record what the machine was enrolled with
+  ansible.builtin.copy:
+    dest: "{{ bunkhouse_record }}"
+    mode: "0644"
+    content: "{{ bunkhouse_new | to_nice_json }}\n"
+  vars:
+    bunkhouse_entry: "{{ bunkhouse_enroll.stdout | default('') | regex_findall('(?m)^  .*$') }}"
+    bunkhouse_new:
+      anchor: "{{ bunkhouse_anchor }}"
+      bundle: "{{ bunkhouse_bundle }}"
+      kind: "{{ bunkhouse_kind }}"
+      name: "{{ (bunkhouse_entry | first | regex_replace('^  ([a-z0-9-]+):.*$', '\\1')) if bunkhouse_entry | length > 0 else bunkhouse_had.name | default(bunkhouse_name) }}"
+      tags: "{{ bunkhouse_want_tags | sort }}"
+      entry: "{{ bunkhouse_entry | join('\n') if bunkhouse_entry | length > 0 else bunkhouse_had.entry | default('') }}"
+  when: >-
+    (bunkhouse_enroll is not skipped and bunkhouse_enroll.rc != 4) or
+    (bunkhouse_had | length > 0 and (bunkhouse_had.tags | sort) != (bunkhouse_want_tags | sort))

@@ -1,0 +1,134 @@
+{{ define "main" }}
+<main class="mk">
+<div class="wrap-narrow page-end">
+  <section class="intro">
+    <h1 class="page-title">From nothing to your own login on your own machine.</h1>
+    <p class="lede">You start with your own account on an ordinary dev machine, where the team gets accounts and sudo. Then you add a teammate. Production comes last.</p>
+    <h2 class="needs-title">Before you start</h2>
+    <ul class="needs">
+      <li>Git, and an SSH key on the computer you work from.</li>
+      <li>A GitHub login, from <code>gh auth login</code> or a token in <code>GITHUB_TOKEN</code>.</li>
+      <li>The right to make private repos and run Actions in the GitHub account or organisation.</li>
+      <li>One Ubuntu, Debian, RHEL, Rocky, Alma or Amazon Linux machine you can reach as root over SSH.</li>
+    </ul>
+  </section>
+  <ol class="steps">
+  <li>
+  <section class="step">
+    <span aria-hidden="true" class="step-num">1</span>
+    <div class="step-body">
+      <h2>Install the command</h2>
+      <p>Install it on the computer with your SSH keys. It goes in your home folder and needs no root or administrator rights.</p>
+      {{ partial "install-tabs.html" . }}
+    </div>
+  </section>
+  </li><li>
+  <section class="step">
+    <span aria-hidden="true" class="step-num">2</span>
+    <div class="step-body">
+      <h2>Start your team</h2>
+      <p>It asks a few questions, then makes a private policy repo on your GitHub, with the job that builds and signs it, and adds you to a group called <code>team</code>. If you don't use GitHub, read <a href="{{ partial "url.html" "/docs/how-it-works" }}#without-github">Without GitHub</a> first.</p>
+      <pre class="term">$ bunkhouse init
+  Team name? acme-research
+  Your admin name? tim
+  Your signing key? ~/.ssh/id_ed25519
+  …
+<span class="c-ok">✓</span> policy repo:
+  github.com/acme/bunkhouse-policy
+<span class="c-ok">✓</span> added you as the person tim
+<span class="c-ok">✓</span> made tag:dev for group:team</pre>
+      <p>You're the first admin, and your admin key signs changes. Any Ed25519 or ECDSA P-256 SSH key works, but give a hardware key such as a YubiKey if you have one. It has to be plugged in to the computer that runs <code>bunkhouse</code>, so if you work on Windows, run this on Windows.</p>
+      <p>With a hardware key, <code>init</code> also offers to log you in with your normal SSH key, so logins don't need a touch.</p>
+    </div>
+  </section>
+  </li><li>
+  <section class="step">
+    <span aria-hidden="true" class="step-num">3</span>
+    <div class="step-body">
+      <h2>Look at your first kind of machine</h2>
+      <p>A tag is a kind of machine with its own access rules. <code>init</code> made one called <code>dev</code>, where everyone in <code>team</code> logs in and has sudo.</p>
+      <pre class="term">$ bunkhouse tag show dev
+tag:dev, delegated
+  Log in                group:team
+  sudo                  group:team
+  …</pre>
+      <p>Change who logs in with <code>bunkhouse tag set</code>. Each tag is delegated, like this one, or protected, and you can't change that later. Moving a machine to the other kind means reinstalling it and enrolling it again.</p>
+    </div>
+  </section>
+  </li><li>
+  <section class="step">
+    <span aria-hidden="true" class="step-num">4</span>
+    <div class="step-body">
+      <h2>Add a machine</h2>
+      <p>Wait until <code>bunkhouse status</code> says the build job has run once. Then Bunkhouse installs itself over SSH, enrolls the machine and accepts it, and from now on the machine keeps itself up to date.</p>
+      <pre class="term">$ bunkhouse machine add \
+    --ssh root@dev-01 --tags dev
+<span class="c-ok">✓</span> dev-01 installed, enrolled and accepted</pre>
+    </div>
+  </section>
+  </li><li>
+  <section class="step">
+    <span aria-hidden="true" class="step-num">5</span>
+    <div class="step-body">
+      <h2>Log in as yourself</h2>
+      <p>Once the change is merged, the build job publishes it and the machine picks it up on its next check, every five minutes plus up to a minute. Log in with the key you gave <code>init</code>.</p>
+      <pre class="term">$ ssh tim@dev-01
+tim@dev-01:~$ id
+uid=10000(tim) groups=…(team)
+tim@dev-01:~$ sudo whoami
+root</pre>
+      <p>If it isn't there yet, run <code>bunkhouse status</code> on your laptop, and <code>sudo bunkhouse status --host</code> on the machine.</p>
+    </div>
+  </section>
+  </li><li>
+  <section class="step">
+    <span aria-hidden="true" class="step-num">6</span>
+    <div class="step-body">
+      <h2>Add a teammate</h2>
+      <p>They get a username, the SSH keys on their GitHub account, and a place in <code>team</code>. Whoever owns the handle you give gets a login and sudo, so check it.</p>
+      <pre class="term">$ bunkhouse person add sarah \
+    "Sarah Chen" \
+    --github THEIR-HANDLE \
+    --group team
+<span class="c-ok">✓</span> sarah: UID 10001, committed</pre>
+      <p>If your repo takes pull requests, merge this one before the next step.</p>
+    </div>
+  </section>
+  </li><li>
+  <section class="step">
+    <span aria-hidden="true" class="step-num">7</span>
+    <div class="step-body">
+      <h2>Give the team a secret</h2>
+      <p>The value is encrypted in the policy repo, and everyone who can read it, here you and Sarah, gets it as an environment variable in their login shell.</p>
+      <pre class="term">$ bunkhouse secret add hf-token \
+    --tags dev --group team \
+    --env HF_TOKEN
+  Value (not shown):
+<span class="c-ok">✓</span> hf-token: 2 readers on 1 machine</pre>
+    </div>
+  </section>
+  </li><li>
+  <section class="step">
+    <span aria-hidden="true" class="step-num">8</span>
+    <div class="step-body">
+      <h2>When someone leaves</h2>
+      <p>List the secrets they could read, then remove them. With the next bundle, each machine locks their account and ends their sessions.</p>
+      <pre class="term">$ bunkhouse secret rotation-checklist \
+    sarah
+$ bunkhouse person remove sarah</pre>
+      <p>Once the removal is merged, rotate the secrets on the list, and change each token at its source too.</p>
+      <pre class="term">$ bunkhouse secret rotate hf-token</pre>
+      <p>If they were an admin, there's more to do. See <a href="{{ partial "url.html" "/docs/guides/people-and-groups" }}#when-someone-leaves">People and groups</a>.</p>
+    </div>
+  </section>
+  </li>
+  </ol>
+</div>
+{{ partial "next.html" (dict
+  "title" "Thinking about production?"
+  "text" "On a dev box your team already has sudo, so there's little to lose. Before you put Bunkhouse on machines that matter, read what it adds, what it never touches, and how protected machines keep root behind an admin's own key."
+  "primary" (slice "Is it safe?" (partial "url.html" "/safety"))
+  "secondary" (slice "Read the docs →" (partial "url.html" "/docs"))
+) }}
+</main>
+{{ end }}

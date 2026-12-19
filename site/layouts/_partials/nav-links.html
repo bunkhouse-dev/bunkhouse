@@ -1,0 +1,8 @@
+{{- /* The menu's links, marking the current page; used by the wide and the phone menu. */ -}}
+{{- range site.Menus.main }}
+  {{- $current := "" }}
+  {{- with .Page }}
+    {{- if eq . $.Page }}{{ $current = "page" }}{{ else if $.IsDescendant . }}{{ $current = "true" }}{{ end }}
+  {{- end }}
+<a href="{{ .URL }}"{{ with $current }} aria-current="{{ . }}"{{ end }}>{{ .Name }}</a>
+{{- end }}

@@ -1,0 +1,5 @@
+# The public half of Bunkhouse's release key, in the form ssh-keygen -Y verify
+# takes (ssh-keygen(1), ALLOWED SIGNERS). It signs SHA256SUMS of every release,
+# in the namespace bunkhouse-release. install.sh, install-machine.sh and
+# bunkhouse machine add --ssh check releases against it.
+bunkhouse-release namespaces="bunkhouse-release" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHuGvO1Tee3AVfvS8RRVUD/1rEFSVNfaHuTFLv+z91nP

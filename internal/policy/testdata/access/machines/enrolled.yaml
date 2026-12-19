@@ -1,0 +1,27 @@
+schema: 1
+hosts:
+  dev-1:
+    host_key: "ed25519:9LMVPGR686oY7y78F+cD3imq1bFPKgIXx9AV8SxDutc="
+    age_recipient: age15pexpktnrkm3mx8zk4xsv8fs255nycsaqjpwug66tq9agg3c0a2q8lxanv
+    tags: [tag:dev]
+    enrolled_at: 2026-12-17T09:30:00Z
+  gpu-1:
+    host_key: "ed25519:FmZCCpP383iQEJTj3bUL9K7juBDt1Y4UyqyJ1LEksns="
+    age_recipient: age177edpv8qf0m4q8jd8852qxqlqlj9jwettln9c60zl00mftpluvcqwxjanv
+    tags: [tag:gpu]
+    enrolled_at: 2026-12-17T09:30:00Z
+  gpu-2:
+    host_key: "ed25519:PqxFhYL3zf3cHrZcw8PfA9zRtzF3uu4RI2woVtVGJ7g="
+    age_recipient: age19f0z0kxz2mctyyq6zw7wp4duzetak7gc8fcqe5a8zj4vtcv0vdtspfz6t0
+    tags: [tag:gpu]
+    enrolled_at: 2026-12-17T09:30:00Z
+  gpu-3:
+    host_key: "ed25519:hPaxJWI6TX1PdKP3dmr4yRxLudOHYD8qSzSRmYs37r0="
+    age_recipient: age103ft98pd87p5a9cd6phmdkn65cmeyu9z8g5vqte6uxfahxq0nqqq785fda
+    tags: [tag:gpu, tag:inference]
+    enrolled_at: 2026-12-17T09:30:00Z
+  inf-1:
+    host_key: "ed25519:G/pF7lv78dAU8GOL/6zf/0iLJ+C1eItYEMnoO/k08JI="
+    age_recipient: age1p5p8n6jlhxhvtrhjeygh6qz3crt8q47tqyyrrac43yw6rxmfs5aq8855kq
+    tags: [tag:inference]
+    enrolled_at: 2026-12-17T09:30:00Z

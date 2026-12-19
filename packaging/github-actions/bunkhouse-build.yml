@@ -1,0 +1,152 @@
+# bunkhouse build, as a GitHub Actions workflow of the policy repository.
+#
+# A template: bunkhouse init writes it, filled in, with everything README.md
+# beside it describes. To set it up by hand, copy it to
+# .github/workflows/bunkhouse-build.yml in the policy repository and follow
+# README.md. It builds and publishes
+# bundle.json on every push to the default branch, on a schedule so that
+# machines keep getting a fresh bundle, and by hand. One build runs at a time.
+#
+# It never runs for a pull request: it holds the bundle key, and no code from
+# a proposed change may run where that key is.
+#
+# After each publish, the tailscale job puts the Tailscale SSH rules into
+# Bunkhouse's block of the tailnet policy file, when the environment holds a
+# Tailscale OAuth client (README.md, "Tailscale SSH rules"). Without one it
+# says so in one line.
+
+name: bunkhouse build
+
+on:
+  push:
+    branches: [main] # the policy repository's default branch
+  schedule:
+    # Every four hours. Keep it well inside ttl.privileged (24h by default):
+    # a host that gets no new bundle for that long stops new sudo.
+    - cron: "17 */4 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "normal; first-publish for the very first bundle; recover after a lost or broken bundle"
+        type: choice
+        options: [normal, first-publish, recover]
+        default: normal
+      recover_above:
+        description: "recover only: the highest serial that bunkhouse status shows on any host"
+        type: string
+        default: ""
+
+# One build at a time for the organisation. A run that starts while another
+# is in progress waits; it is never cancelled half way through a publish.
+concurrency:
+  group: bunkhouse-build
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Only the accepted policy is built: the default branch, whatever
+    # started the run.
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-24.04
+    # The environment holds the bundle key and the deploy key that pushes
+    # to the bundles repository. Limit its deployment branches to the
+    # default branch (README.md).
+    environment: publish
+    timeout-minutes: 15
+    steps:
+      # Each action is pinned to a full commit SHA, the same pins as
+      # bunkhouse's own CI.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The whole history: the build follows the accepted states back to
+          # the published one.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.5"
+          cache: false
+
+      - name: Install bunkhouse
+        env:
+          # Pin the release you have checked.
+          BUNKHOUSE_VERSION: vX.Y.Z
+        run: go install "bunkhouse.io/cmd/bunkhouse@${BUNKHOUSE_VERSION}"
+
+      - name: Build and publish bundle.json
+        env:
+          BUNKHOUSE_ANCHOR: ${{ vars.BUNKHOUSE_ANCHOR }}
+          BUNKHOUSE_PUBLISH: ${{ vars.BUNKHOUSE_PUBLISH }}
+          BUNKHOUSE_BUNDLE_KEY: ${{ secrets.BUNKHOUSE_BUNDLE_KEY }}
+          BUNKHOUSE_PUBLISH_KEY: ${{ secrets.BUNKHOUSE_PUBLISH_KEY }}
+          # Empty on push and schedule, so those runs are always normal.
+          MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'normal' }}
+          RECOVER_ABOVE: ${{ github.event_name == 'workflow_dispatch' && inputs.recover_above || '' }}
+        run: |
+          set -euo pipefail
+          args=(--policy . --history git --rev "$GITHUB_SHA" --publish "$BUNKHOUSE_PUBLISH")
+          case "$MODE" in
+            normal) ;;
+            first-publish) args+=(--first-publish) ;;
+            recover) args+=(--recover-above "$RECOVER_ABOVE") ;;
+            *) echo "unknown mode: $MODE" >&2; exit 2 ;;
+          esac
+          bunkhouse build "${args[@]}"
+
+  tailscale:
+    # Keeps Bunkhouse's block of Tailscale SSH rules in the tailnet policy
+    # file in step with what the build job just published. A failure here
+    # marks the run, and leaves the published bundle as it is.
+    needs: build
+    runs-on: ubuntu-24.04
+    environment: publish
+    timeout-minutes: 10
+    steps:
+      - name: Look for the Tailscale credential
+        id: credential
+        env:
+          CLIENT_ID: ${{ secrets.BUNKHOUSE_TAILSCALE_OAUTH_CLIENT_ID }}
+        run: |
+          if [ -n "$CLIENT_ID" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No Tailscale OAuth client in the build job's secrets: the tailnet policy file is left alone (bunkhouse init --tailscale sets one up)."
+          fi
+
+      - if: steps.credential.outputs.present == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - if: steps.credential.outputs.present == 'true'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.5"
+          cache: false
+
+      - if: steps.credential.outputs.present == 'true'
+        name: Install bunkhouse
+        env:
+          # The same release as the build job.
+          BUNKHOUSE_VERSION: vX.Y.Z
+        run: go install "bunkhouse.io/cmd/bunkhouse@${BUNKHOUSE_VERSION}"
+
+      - if: steps.credential.outputs.present == 'true'
+        name: Sync Tailscale SSH rules
+        env:
+          BUNKHOUSE_ANCHOR: ${{ vars.BUNKHOUSE_ANCHOR }}
+          BUNKHOUSE_TAILSCALE_OAUTH_CLIENT_ID: ${{ secrets.BUNKHOUSE_TAILSCALE_OAUTH_CLIENT_ID }}
+          BUNKHOUSE_TAILSCALE_OAUTH_CLIENT_SECRET: ${{ secrets.BUNKHOUSE_TAILSCALE_OAUTH_CLIENT_SECRET }}
+          # Empty for the OAuth client's own tailnet.
+          BUNKHOUSE_TAILSCALE_TAILNET: ${{ vars.BUNKHOUSE_TAILSCALE_TAILNET }}
+        run: |
+          set -uo pipefail
+          if ! bunkhouse tailscale sync --policy . --history git --rev "$GITHUB_SHA"; then
+            echo "::error title=Tailscale SSH rules::bunkhouse tailscale sync failed or warned; bundle.json is published all the same. The log above says what to fix."
+            exit 1
+          fi

@@ -1,0 +1,21 @@
+{{- /* Delegated and protected side by side: who gets root, and who can grant
+     it. Stacks on narrow screens. */ -}}
+<figure class="kinds" aria-label="Delegated and protected machines compared">
+  <div class="kind">
+    <div class="kind-head"><span class="kind-pill">Delegated</span><span>The team decides</span></div>
+    <div class="kind-acct"><code>sarah</code><span class="kind-yes">sudo</span></div>
+    <dl>
+      <dt>Who can grant root</dt><dd>Anyone who can merge to the policy repo, or change a group in your directory</dd>
+      <dt>For</dt><dd>Dev boxes and sandboxes</dd>
+    </dl>
+  </div>
+  <div class="kind kind-protected">
+    <div class="kind-head"><span class="kind-pill">Protected</span><span>Root needs a signature</span></div>
+    <div class="kind-acct"><code>sarah</code><span class="kind-no">no sudo</span></div>
+    <div class="kind-acct"><code>sarah-admin</code><span class="kind-yes">root, while signed for</span></div>
+    <dl>
+      <dt>Who can grant root</dt><dd>Admins, each with their own key</dd>
+      <dt>For</dt><dd>Production, and shared boxes with data or secrets</dd>
+    </dl>
+  </div>
+</figure>

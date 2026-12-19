@@ -1,0 +1,21 @@
+# %postun: the .deb's postrm. After a removal systemd forgets the unit. rpm
+# has no purge: what Bunkhouse keeps beyond the package after unenrolling,
+# under /var/lib/bunkhouse (the copies of admin accounts' edits, and the
+# admin accounts' homes), is left for root to remove. Homes are never touched.
+#
+# A removal ($1 is 0; an upgrade runs this with 1) takes the SELinux policy
+# module out of the host's policy, after %preun has unenrolled the host,
+# and gives what is left of /var/lib/bunkhouse the labels of the policy
+# without it.
+if [ "$1" -eq 0 ] && [ -x /usr/sbin/semodule ]; then
+	if /usr/sbin/semodule -l 2>/dev/null | grep -qx 'bunkhouse'; then
+		/usr/sbin/semodule -X 200 -r bunkhouse || :
+	fi
+	if /usr/sbin/selinuxenabled 2>/dev/null && [ -d /var/lib/bunkhouse ]; then
+		/usr/sbin/restorecon -R /var/lib/bunkhouse || :
+	fi
+fi
+if [ -d /run/systemd/system ]; then
+	systemctl daemon-reload || :
+fi
+exit 0

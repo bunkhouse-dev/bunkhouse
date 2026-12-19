@@ -1,0 +1,13 @@
+{{- /* The menu on every page. The current page is marked, and Docs is marked on every page of the docs. */ -}}
+<header class="site-header">
+  <nav aria-label="Main" class="site-nav">
+    <a href="{{ site.Home.RelPermalink }}" class="logo"><img src="{{ "logo-64.png" | relURL }}" alt="" width="28" height="28">bunkhouse<span>.</span></a>
+    <div class="nav-links">{{ partial "nav-links.html" . }}
+    </div>
+    <details class="nav-mobile">
+      <summary>Menu</summary>
+      <div class="nav-panel">{{ partial "nav-links.html" . }}
+      </div>
+    </details>
+  </nav>
+</header>

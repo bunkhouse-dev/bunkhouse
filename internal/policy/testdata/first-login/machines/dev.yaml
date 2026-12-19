@@ -1,0 +1,4 @@
+schema: 1
+kind: delegated
+login: [group:engineering]
+sudo: [user:tim]

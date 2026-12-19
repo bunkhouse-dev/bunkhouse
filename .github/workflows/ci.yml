@@ -1,0 +1,318 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # release.yml runs every check here on the tagged commit before it builds.
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    # Which jobs to run. race, binaries, interop, nss and windows are skipped
+    # when they would only repeat or can't matter:
+    # - a pull request that changes only the website, the docs and Markdown
+    #   files (lint and tests still run; the docs tests check every command
+    #   the docs show);
+    # - a push to main of only such files;
+    # - a push to main that merged a pull request whose last head has exactly
+    #   the same files and passed every check: that run already tested them.
+    # Anything else, and release.yml's call on a tag, runs every job.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: diff
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+          BEFORE: ${{ github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          full() { echo "$1: every job runs."; echo "code=true" >> "$GITHUB_OUTPUT"; exit 0; }
+          light() { echo "$1: race, binaries, interop, nss and windows are skipped."; echo "code=false" >> "$GITHUB_OUTPUT"; exit 0; }
+          case "$EVENT:$REF" in
+          pull_request:*)
+            range="$BASE...$HEAD" ;;
+          push:refs/heads/main)
+            git cat-file -e "$BEFORE^{commit}" 2>/dev/null || full "No earlier commit to compare with"
+            range="$BEFORE..$SHA"
+            pr=$(gh api "repos/$REPO/commits/$SHA/pulls" -q '.[0].number // empty')
+            if [ -n "$pr" ]; then
+              head=$(gh api "repos/$REPO/pulls/$pr" -q .head.sha)
+              git fetch -q origin "+refs/pull/$pr/head:refs/remotes/pr-head"
+              if [ "$(git rev-parse refs/remotes/pr-head)" = "$head" ] &&
+                [ "$(git rev-parse "$SHA^{tree}")" = "$(git rev-parse "$head^{tree}")" ]; then
+                runs=$(gh api "repos/$REPO/commits/$head/check-runs?per_page=100" -q '[.check_runs[]|select(.name!="changes")]')
+                total=$(printf '%s' "$runs" | jq length)
+                bad=$(printf '%s' "$runs" | jq '[.[]|select(.conclusion!="success" and .conclusion!="skipped")]|length')
+                if [ "$total" -ge 7 ] && [ "$bad" = 0 ]; then
+                  light "Pull request #$pr's last head has exactly these files and passed every check"
+                fi
+              fi
+            fi ;;
+          *)
+            full "Not a pull request or a push to main" ;;
+          esac
+          files=$(git diff --name-only "$range")
+          printf '%s\n' "$files"
+          if printf '%s\n' "$files" | grep -qvE '^(site/|docs/|[^/]+\.md$)'; then
+            full "Code changed"
+          fi
+          light "Only the website and docs changed"
+
+  # The Go checks run as five jobs side by side; each sets up Go the same way.
+
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          # The `go` line in go.mod names the exact toolchain. Bump it there.
+          go-version-file: go.mod
+          # The cache of downloaded modules and build output is keyed on go.sum.
+          # Name the file: spikes/ holds go.sum files of its own.
+          cache: true
+          cache-dependency-path: go.sum
+
+      - name: gofmt
+        # Every tracked Go file except spikes/, which holds throwaway modules kept
+        # only as a record of how a result was obtained.
+        run: |
+          unformatted="$(git ls-files -z -- '*.go' ':(exclude)spikes/' | xargs -0 -r gofmt -l)"
+          if [ -n "$unformatted" ]; then
+            echo "These files need gofmt -w:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - run: go vet ./...
+
+      - name: staticcheck
+        # v0.8.2 is Staticcheck 2026.2.2. It is built here with the toolchain from
+        # go.mod; when that moves to a new Go release, check that a Staticcheck
+        # release supports it and bump this with it.
+        run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+
+  race:
+    # Every test under the race detector, which needs cgo, so this is a normal
+    # build. -short skips the few tests that only build very large inputs; the
+    # tests job runs them. The import fences in internal/fence check the release
+    # configuration by themselves.
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          # The `go` line in go.mod names the exact toolchain. Bump it there.
+          go-version-file: go.mod
+          # The cache of downloaded modules and build output is keyed on go.sum.
+          # Name the file: spikes/ holds go.sum files of its own.
+          cache: true
+          cache-dependency-path: go.sum
+
+      - run: go test -race -short ./...
+
+  tests:
+    # Every test, the large ones included, without the race detector.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          # The `go` line in go.mod names the exact toolchain. Bump it there.
+          go-version-file: go.mod
+          # The cache of downloaded modules and build output is keyed on go.sum.
+          # Name the file: spikes/ holds go.sum files of its own.
+          cache: true
+          cache-dependency-path: go.sum
+
+      - run: go test ./...
+
+  binaries:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          # The `go` line in go.mod names the exact toolchain. Bump it there.
+          go-version-file: go.mod
+          # The cache of downloaded modules and build output is keyed on go.sum.
+          # Name the file: spikes/ holds go.sum files of its own.
+          cache: true
+          cache-dependency-path: go.sum
+
+      - name: Build static binaries for amd64 and arm64
+        # -X sets the version the way a release build will.
+        run: |
+          for arch in amd64 arm64; do
+            CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath \
+              -ldflags "-X bunkhouse.io/internal/version.Version=0.0.0-ci" \
+              -o "bin/linux-$arch/" ./cmd/...
+          done
+          ls -l bin/linux-amd64 bin/linux-arm64
+
+      - name: Run the amd64 binaries
+        run: |
+          # The linker ignores a wrong -X name without a word. This catches it.
+          version="$(bin/linux-amd64/bunkhouse --version)"
+          echo "$version"
+          test "$version" = "bunkhouse 0.0.0-ci"
+
+          # bunkhoused refuses to start as a normal user and exits 1. The key
+          # lookup fails closed, which is no output on either stream and a
+          # non-zero exit.
+          if out="$(bin/linux-amd64/bunkhoused -config /nonexistent 2>&1)"; then exit 1; fi
+          echo "$out"
+          test "$out" = "bunkhoused: must run as root"
+          if out="$(bin/linux-amd64/bunkhouse-authorized-keys someone 30000 2>&1)"; then exit 1; fi
+          test -z "$out"
+
+  interop:
+    # internal/sopsfile against the real sops and age: pinned release
+    # binaries, each checked against its SHA-256 before it runs. A secret
+    # file Bunkhouse writes must open with the standard tools, and theirs
+    # with ours.
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          # The `go` line in go.mod names the exact toolchain. Bump it there.
+          go-version-file: go.mod
+          # The cache of downloaded modules and build output is keyed on go.sum.
+          # Name the file: spikes/ holds go.sum files of its own.
+          cache: true
+          cache-dependency-path: go.sum
+
+      - run: packaging/interop/sops-age.sh
+
+  nss:
+    # The lookup module in C (native/nss). Its tests make tables owned by root,
+    # so they run under sudo.
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compilers
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q clang
+          gcc --version | head -1
+          clang --version | head -1
+      - name: Unit and thread tests, gcc, under ASan and UBSan
+        working-directory: native/nss
+        run: sudo make check CC=gcc
+      - name: Unit and thread tests, clang, under ASan and UBSan
+        working-directory: native/nss
+        run: sudo make check CC=clang
+      - name: Thread test under TSan
+        working-directory: native/nss
+        run: |
+          # TSan cannot map its shadow memory with the runner kernel's default
+          # mmap randomisation.
+          sudo sysctl -w vm.mmap_rnd_bits=28
+          sudo make tsan CC=clang
+      - name: Fuzz the reader core for 30 seconds
+        working-directory: native/nss
+        run: sudo make fuzz CC=clang FUZZ_SECONDS=30
+
+  windows:
+    # The bunkhouse command on Windows: it builds for amd64 and arm64, and
+    # the tests of every package it links pass here, with Windows' own
+    # OpenSSH. The host agent's code is Linux's, and is not tested here.
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          # The `go` line in go.mod names the exact toolchain. Bump it there.
+          go-version-file: go.mod
+          # The cache of downloaded modules and build output is keyed on go.sum.
+          # Name the file: spikes/ holds go.sum files of its own.
+          cache: true
+          cache-dependency-path: go.sum
+
+      - name: The tools the tests run
+        run: |
+          Get-Command git, ssh, ssh-keygen | Format-Table -AutoSize Name, Source
+          git --version
+          ssh -V
+
+      - name: Vet and test what the command links
+        run: |
+          $packages = go list -deps -f '{{if not .Standard}}{{.ImportPath}}{{end}}' ./cmd/bunkhouse |
+            Where-Object { $_ -like 'bunkhouse.io/*' }
+          if ($LASTEXITCODE) { exit 1 }
+          go vet @packages
+          $vet = $LASTEXITCODE
+          go test -timeout 15m @packages
+          if ($vet -or $LASTEXITCODE) { exit 1 }
+
+      - name: Build for amd64 and arm64
+        run: |
+          $env:CGO_ENABLED = '0'
+          foreach ($arch in 'amd64', 'arm64') {
+            $env:GOARCH = $arch
+            go build -trimpath -ldflags "-X bunkhouse.io/internal/version.Version=0.0.0-ci" -o "bin/windows-$arch/" ./cmd/bunkhouse
+            if ($LASTEXITCODE) { exit 1 }
+          }
+          Remove-Item Env:GOARCH
+          $version = & bin/windows-amd64/bunkhouse.exe --version
+          if ($version -ne 'bunkhouse 0.0.0-ci') { Write-Error "bunkhouse --version says $version"; exit 1 }
+
+      - name: install.ps1 against a local release
+        # Signed with a throwaway key and served on 127.0.0.1; installed in
+        # PowerShell 7 and Windows PowerShell 5.1, and refused when tampered.
+        run: packaging/install/windows-test-install.ps1 bin/windows-amd64/bunkhouse.exe

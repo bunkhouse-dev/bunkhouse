@@ -1,0 +1,13 @@
+# Written by bunkhoused for the NFS export projects of this host's tags.
+# Change the policy, not this file: the agent writes it again.
+[Unit]
+Description=NFS export projects from files-01
+After=network-online.target
+Wants=network-online.target
+
+[Mount]
+What=files-01:/data/projects
+Where=/shared/projects
+Type=nfs4
+Options=_netdev,nosuid,nodev,hard,sec=sys,retry=0
+TimeoutSec=30

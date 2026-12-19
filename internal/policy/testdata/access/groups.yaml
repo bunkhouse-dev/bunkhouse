@@ -1,0 +1,11 @@
+schema: 1
+groups:
+  engineering:
+    gid: 40100
+    members: [user:ben, user:priya, user:tim]
+  ml-readers:
+    gid: 40102
+    members: [group:ml-research, user:tim]
+  ml-research:
+    gid: 40101
+    members: [user:priya, user:sarah]

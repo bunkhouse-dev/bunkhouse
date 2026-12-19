@@ -1,0 +1,57 @@
+# The Bunkhouse host agent. It reads /etc/bunkhouse/agent.json, which only
+# root may write, and logs to standard error, which goes to the journal.
+[Unit]
+Description=Bunkhouse host agent
+Documentation=https://bunkhouse.io
+Wants=network-online.target
+After=network-online.target nss-user-lookup.target
+
+[Service]
+Type=exec
+ExecStart=/usr/sbin/bunkhoused -config /etc/bunkhouse/agent.json
+Restart=always
+RestartSec=10s
+UMask=0022
+
+# The records, /var/lib/bunkhouse/agent, are root's alone.
+StateDirectory=bunkhouse/agent
+StateDirectoryMode=0700
+
+# What the agent writes while it runs:
+#   /etc        sudo drop-ins, its sshd drop-in, /etc/subuid and /etc/subgid,
+#               and members of local groups in /etc/group and /etc/gshadow;
+#               each is replaced through a lock and a new file beside it;
+#               and per-person limits in user-UID.slice.d directories of
+#               /etc/systemd/system
+#   /run        /run/bunkhouse (secrets, account views), secrets' drop-ins
+#               in /run/systemd/system, and /run/sshd for sshd -t
+#   /home, /var/lib/bunkhouse   homes, admin homes and the login-path files
+#   /var/spool/cron             a locked account's crontab and at jobs
+#   /var/spool/at               on the RHEL family, its at jobs
+#   /data /srv /scratch /shared /mnt   the shared folders C1 allows; a root
+#               made after the service started is writable from its next
+#               start
+# For NFS it installs a package and writes /etc/exports.d, /etc/nfs.conf.d
+# and mount units in /etc/systemd/system through systemd-run, in a transient
+# unit of its own; the content is staged under /var/lib/bunkhouse first, and
+# what the unit's program prints comes back through /run/bunkhouse/outside.
+# The rest of the file system, /usr, /boot, /opt, /root and the rest of
+# /var among it, is read-only to it. ProtectSystem=strict leaves /home,
+# /root and /run/user to ProtectHome=, and the agent writes homes, so /root
+# is made read-only on its own: the agent only reads root's authorized_keys
+# there, for a report.
+ProtectSystem=strict
+ReadWritePaths=/etc /run /home /var/lib/bunkhouse -/var/spool/cron -/var/spool/at
+ReadWritePaths=-/data -/srv -/scratch -/shared -/mnt
+ReadOnlyPaths=-/root
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+LockPersonality=yes
+# No RestrictSUIDSGID: a shared folder's mode is 2770, and its filter
+# refuses the setgid bit on a directory too.
+
+[Install]
+WantedBy=multi-user.target

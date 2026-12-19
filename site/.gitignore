@@ -1,0 +1,7 @@
+# Made by build.sh and serve.sh.
+/public/
+/_generated/
+/_pagefind/
+/.serve-build/
+/resources/
+/.hugo_build.lock

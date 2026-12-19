@@ -1,0 +1,5 @@
+schema: 1
+groups:
+  engineering:
+    gid: 40100
+    members: [user:tim]

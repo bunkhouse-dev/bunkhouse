@@ -1,0 +1,7 @@
+{{- /* Search is Pagefind's Component UI, from the index that build.sh (or serve.sh) makes over the built site. */}}
+<script>document.documentElement.classList.add('js')</script>
+<link rel="stylesheet" href="{{ "pagefind/pagefind-component-ui.css" | relURL }}">
+<script src="{{ "pagefind/pagefind-component-ui.js" | relURL }}" type="module"></script>
+{{- with resources.Get "js/docs.js" | minify | fingerprint }}
+<script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>
+{{- end }}

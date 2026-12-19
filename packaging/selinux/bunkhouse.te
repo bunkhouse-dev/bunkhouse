@@ -1,0 +1,52 @@
+policy_module(bunkhouse, 1.0.0)
+
+# Bunkhouse's SELinux policy module, for the RHEL family's targeted policy,
+# where SELinux stays enforcing. The agent and enrollment run unconfined
+# (unconfined_service_t, unconfined_t), so the module is about the confined
+# domains that read Bunkhouse's files: every process that looks up a user
+# or a group through the lookup module, and sshd, which runs the key
+# lookup. It grants reading, never writing; each rule says what it is for.
+
+gen_require(`
+	attribute nsswitch_domain;
+	type sshd_t;
+')
+
+########################################
+#
+# Declarations
+#
+
+# The lookup module's table, /var/lib/bunkhouse/nss.
+type bunkhouse_table_t;
+files_type(bunkhouse_table_t)
+
+# The keys files, /var/lib/bunkhouse/keys.
+type bunkhouse_keys_t;
+files_type(bunkhouse_keys_t)
+
+########################################
+#
+# The lookup module, in every domain that looks up users and groups
+#
+
+# The C library loads the lookup module into the process that looks up a
+# name, so the reading is done in that process's domain: sshd_t, crond_t,
+# systemd_logind_t and every other domain that policy lets use the name
+# service switch, which are the attribute nsswitch_domain. The module walks
+# down /var/lib/bunkhouse to the table, checks it, and maps it read-only.
+files_search_var_lib(nsswitch_domain)
+allow nsswitch_domain bunkhouse_table_t:dir search_dir_perms;
+allow nsswitch_domain bunkhouse_table_t:file { read_file_perms map };
+
+########################################
+#
+# The key lookup, which sshd runs
+#
+
+# sshd runs /usr/libexec/bunkhouse/authorized-keys, which is bin_t, as
+# AuthorizedKeysCommand. Policy has no transition for it, so it runs in
+# sshd_t, as _bunkhouse-keys, and reads the keys file of the name logging
+# in. The table it reads too is covered above: sshd_t is in nsswitch_domain.
+allow sshd_t bunkhouse_keys_t:dir search_dir_perms;
+allow sshd_t bunkhouse_keys_t:file read_file_perms;

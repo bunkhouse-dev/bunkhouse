@@ -1,0 +1,222 @@
+{
+  "format": 1,
+  "org_id": "org-7f3k2m9xq4",
+  "epoch": 1,
+  "serial": 4812,
+  "issued_at": 1797500100,
+  "source_id": "a1381420c5e7",
+  "admins_head": "sha256:5d0c0f3e8a41152c8789140a1960f46a8d13bbc8b2c66881b19cea9b17687fd8",
+  "privileged": {
+    "payload": "eyJkb21haW4iOiJidW5raG91c2UtcHJpdmlsZWdlZC1wb2xpY3ktdjEiLCJwb2xpY3lfc2VyaWFsIjoxOH0=",
+    "signatures": [
+      {
+        "admin": "tim",
+        "key": "SHA256:4WCPdcXXgT89QDHLML+3hlB9mBN1OP+OEopv906E5kM",
+        "sshsig": "U1NIU0lHIHBsYWNlaG9sZGVyOiBzaWduYXR1cmVzIGFyZSBjaGVja2VkIGF0IHN0ZXAgOCBhbmQgOQ=="
+      }
+    ]
+  },
+  "lineage": [
+    {
+      "snapshot": "eyJkb21haW4iOiJidW5raG91c2UtcHJpdmlsZWdlZC1wb2xpY3ktdjEiLCJwb2xpY3lfc2VyaWFsIjoxN30=",
+      "last_carried": 1797413700
+    }
+  ],
+  "approvals": [
+    {
+      "payload": "eyJhY2NvdW50Ijoic2FyYWgtYWRtaW4iLCJhZG1pbnNfaGVhZCI6InNoYTI1Njo1ZDBjMGYzZThhNDExNTJjODc4OTE0MGExOTYwZjQ2YThkMTNiYmM4YjJjNjY4ODFiMTljZWE5YjE3Njg3ZmQ4IiwiYXBwcm92YWxfaWQiOiJhcHItMDFqZjNrOXQ3cTJtOHg0djZiMG41YzFkMmUiLCJkb21haW4iOiJidW5raG91c2UtYXBwcm92YWwtdjEiLCJlcG9jaCI6MSwiZXhwaXJlc19hdCI6MTc5NzUxNDIwMCwiaXNzdWVkX2F0IjoxNzk3NDk5ODAwLCJtaW5fcG9saWN5X3NlcmlhbCI6MTgsIm9yZ19pZCI6Im9yZy03ZjNrMm05eHE0IiwicmVhc29uIjoiZGVidWcgT09NIG9uIGluZi0xIiwidGFyZ2V0Ijp7InRhZyI6ImluZmVyZW5jZSJ9LCJ1aWQiOjI1MDQyfQ==",
+      "signatures": [
+        {
+          "admin": "tim",
+          "key": "SHA256:4WCPdcXXgT89QDHLML+3hlB9mBN1OP+OEopv906E5kM",
+          "sshsig": "U1NIU0lHIHBsYWNlaG9sZGVyOiBzaWduYXR1cmVzIGFyZSBjaGVja2VkIGF0IHN0ZXAgOCBhbmQgOQ=="
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "username": "batch-runner",
+      "uid": 10043,
+      "service": true,
+      "gecos": "Batch runner",
+      "shell": "/bin/bash",
+      "status": "active",
+      "keys": []
+    },
+    {
+      "username": "priya",
+      "uid": 10007,
+      "subid_start": 1879506944,
+      "gecos": "Priya Rāman",
+      "shell": "/bin/bash",
+      "status": "active",
+      "keys": [
+        "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBO1FTLB+c/thNJPUUV0oqs4R/RWAo+XrNyVSQqYL32lSUFG8QfIcEZ06OsI4dhFn/taPT9P/TEM3K37jL2jcrk4=",
+        "sk-ecdsa-sha2-nistp256@openssh.com AAAAInNrLWVjZHNhLXNoYTItbmlzdHAyNTZAb3BlbnNzaC5jb20AAAAIbmlzdHAyNTYAAABBBDcN5fEYShaaS0hXDdEPtC+XEvvEdTKF/eL3PPEzTZPXo5ZO6uTjasB7BgupUNLvO11ujVS/1CC1C0M0OuxT41oAAAAEc3NoOg=="
+      ]
+    },
+    {
+      "username": "sarah",
+      "uid": 10042,
+      "subid_start": 1881800704,
+      "gecos": "Sarah Chen",
+      "shell": "/usr/bin/zsh",
+      "status": "active",
+      "keys": [
+        "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIGlOMzfbDmSP2QaJZfTSLQSyCaCEJC/QnI+OXxiPSKhhAAAABHNzaDo="
+      ],
+      "dotfiles": {
+        "repo": "https://git.example.com/sarah/dotfiles",
+        "method": "chezmoi"
+      }
+    },
+    {
+      "username": "tim",
+      "uid": 10001,
+      "subid_start": 1879113728,
+      "gecos": "Tim",
+      "shell": "/bin/bash",
+      "status": "active",
+      "keys": [
+        "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIHGnRAZM7mvdkqz26+qlSCFZHx+xQ6qUYpcgoiYMSgqaAAAABHNzaDo=",
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILJf6ZQWXKhuytBaIzPUWVWHat8IXE0SU0d+eJagg/az"
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "name": "data",
+      "gid": 40108,
+      "members": [
+        "priya"
+      ]
+    },
+    {
+      "name": "engineering",
+      "gid": 40111,
+      "members": [
+        "priya",
+        "sarah",
+        "tim"
+      ]
+    },
+    {
+      "name": "ml-readers",
+      "gid": 40112,
+      "members": [
+        "sarah"
+      ]
+    },
+    {
+      "name": "ml-research",
+      "gid": 40107,
+      "members": [
+        "priya",
+        "sarah"
+      ]
+    },
+    {
+      "name": "oncall",
+      "gid": 40110,
+      "members": [
+        "tim"
+      ]
+    }
+  ],
+  "tags": [
+    {
+      "name": "dev",
+      "login": [
+        "priya",
+        "sarah",
+        "tim"
+      ],
+      "sudo": [
+        "priya",
+        "sarah",
+        "tim"
+      ],
+      "local_groups": [
+        {
+          "group": "docker",
+          "members": [
+            "priya",
+            "sarah",
+            "tim"
+          ]
+        }
+      ],
+      "addons": [
+        "postgres-roles"
+      ]
+    },
+    {
+      "name": "gpu",
+      "login": [
+        "priya",
+        "sarah"
+      ],
+      "local_groups": [
+        {
+          "group": "render",
+          "members": [
+            "priya",
+            "sarah"
+          ]
+        }
+      ],
+      "user_limits": {
+        "memory_max": 68719476736,
+        "cpu_quota": 1600,
+        "tasks_max": 4096
+      }
+    },
+    {
+      "name": "inference",
+      "login": [],
+      "local_groups": []
+    }
+  ],
+  "secrets": [
+    {
+      "name": "aws-research",
+      "sops": "c2NvcGU6IEVOQ1tBRVMyNTZfR0NNLGRhdGE6Li4uXQp2YWx1ZTogRU5DW0FFUzI1Nl9HQ00sZGF0YTouLi5dCnNvcHM6CiAgICBhZ2U6IFtdCiMgYXdzLXJlc2VhcmNoCg=="
+    },
+    {
+      "name": "hf-token",
+      "sops": "c2NvcGU6IEVOQ1tBRVMyNTZfR0NNLGRhdGE6Li4uXQp2YWx1ZTogRU5DW0FFUzI1Nl9HQ00sZGF0YTouLi5dCnNvcHM6CiAgICBhZ2U6IFtdCiMgaGYtdG9rZW4K"
+    },
+    {
+      "name": "models-deploy-key",
+      "sops": "c2NvcGU6IEVOQ1tBRVMyNTZfR0NNLGRhdGE6Li4uXQp2YWx1ZTogRU5DW0FFUzI1Nl9HQ00sZGF0YTouLi5dCnNvcHM6CiAgICBhZ2U6IFtdCiMgbW9kZWxzLWRlcGxveS1rZXkK"
+    }
+  ],
+  "dotfiles": {
+    "files": [
+      {
+        "path": ".bashrc",
+        "mode": 420,
+        "content": "IyBNYW5hZ2VkIGJ5IEJ1bmtob3VzZQpbIC1mIC9ldGMvYmFzaHJjIF0gJiYgLiAvZXRjL2Jhc2hyYwo="
+      }
+    ],
+    "accounts": [
+      {
+        "username": "sarah",
+        "files": [
+          {
+            "path": ".vimrc",
+            "mode": 420,
+            "content": "c2V0IG51bWJlcgpzeW50YXggb24K"
+          }
+        ]
+      }
+    ]
+  },
+  "admin_dotfiles": [
+    {
+      "hash": "sha256:a060664abcd3cee5daff532740ea13675e80cc26a7c39b45582881a4b0fd983f",
+      "content": "IyB0b20tYWRtaW4Kc2V0IC1vIHZpCg=="
+    }
+  ]
+}

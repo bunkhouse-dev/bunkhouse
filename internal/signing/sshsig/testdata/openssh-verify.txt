@@ -1,0 +1,78 @@
+OpenSSH_10.0p2 Debian-7+deb13u4, OpenSSL 3.5.10 1 Dec 2026
+Debian package openssh-client 1:10.0p1-7+deb13u4
+
+# Good signatures: ssh-keygen and Bunkhouse both accept.
+accept ed25519-sk.sshsig as ed25519-sk in bunkhouse-approval-v1
+    Good "bunkhouse-approval-v1" signature for ed25519-sk with ED25519-SK key SHA256:JGanfTTWvd8IwV3DSXqA2UqwU9YxMZMl6+J5tHUx0kQ
+accept ed25519-sk-pin.sshsig as ed25519-sk-pin in bunkhouse-approval-v1
+    Good "bunkhouse-approval-v1" signature for ed25519-sk-pin with ED25519-SK key SHA256:khUq/4ZDEfPGb30y9jn5YT5ceIHb04f23hQu+7R78Oc
+accept ecdsa-sk.sshsig as ecdsa-sk in bunkhouse-approval-v1
+    Good "bunkhouse-approval-v1" signature for ecdsa-sk with ECDSA-SK key SHA256:0czts/fXPYhhK+44n/w63WqgH+KpgSRJiqxCezVUlms
+accept ecdsa-sk-pin.sshsig as ecdsa-sk-pin in bunkhouse-approval-v1
+    Good "bunkhouse-approval-v1" signature for ecdsa-sk-pin with ECDSA-SK key SHA256:E8vMBUWbrzxBUsrFsDKaY81rH0+x9fBK2qV/DwsGruU
+accept plain-ed25519.sshsig as plain-ed25519 in bunkhouse-approval-v1
+    Good "bunkhouse-approval-v1" signature for plain-ed25519 with ED25519 key SHA256:7t1wP59QkKoWXvCOOYL7PHYfxhkrk/wNihQBB58VL7Y
+accept plain-ecdsa.sshsig as plain-ecdsa in bunkhouse-approval-v1
+    Good "bunkhouse-approval-v1" signature for plain-ecdsa with ECDSA key SHA256:0HfCPhVLZ+rNfAJHTSB5Gvcn0uU0c81CMcyT4pb3ji0
+
+# ssh-keygen and Bunkhouse both refuse.
+reject ed25519-sk-other.sshsig as ed25519-sk in bunkhouse-approval-v1
+    Could not verify signature.
+reject ecdsa-sk-other.sshsig as ecdsa-sk in bunkhouse-approval-v1
+    Could not verify signature.
+reject ed25519-sk.other-namespace.sshsig as ed25519-sk in bunkhouse-approval-v1
+    Couldn't verify signature: namespace does not match
+Could not verify signature.
+reject ed25519-sk.trailing.sshsig as ed25519-sk in bunkhouse-approval-v1
+    Signature contains trailing data
+Could not verify signature.
+reject ecdsa-sk.other-namespace.sshsig as ecdsa-sk in bunkhouse-approval-v1
+    Couldn't verify signature: namespace does not match
+Could not verify signature.
+reject ecdsa-sk.trailing.sshsig as ecdsa-sk in bunkhouse-approval-v1
+    Signature contains trailing data
+Could not verify signature.
+reject plain-ed25519.other-namespace.sshsig as plain-ed25519 in bunkhouse-approval-v1
+    Couldn't verify signature: namespace does not match
+Could not verify signature.
+reject plain-ed25519.trailing.sshsig as plain-ed25519 in bunkhouse-approval-v1
+    Signature contains trailing data
+Could not verify signature.
+reject plain-ecdsa.other-namespace.sshsig as plain-ecdsa in bunkhouse-approval-v1
+    Couldn't verify signature: namespace does not match
+Could not verify signature.
+reject plain-ecdsa.trailing.sshsig as plain-ecdsa in bunkhouse-approval-v1
+    Signature contains trailing data
+Could not verify signature.
+reject ed25519-sk.sshsig as ecdsa-sk in bunkhouse-approval-v1
+    Could not verify signature.
+reject ecdsa-sk.sshsig as ed25519-sk in bunkhouse-approval-v1
+    Could not verify signature.
+reject plain-ed25519.sshsig as ed25519-sk in bunkhouse-approval-v1
+    Could not verify signature.
+reject plain-ecdsa.sshsig as ecdsa-sk in bunkhouse-approval-v1
+    Could not verify signature.
+
+# ssh-keygen accepts, Bunkhouse refuses.
+accept ed25519-sk-notouch.sshsig as ed25519-sk-notouch in bunkhouse-approval-v1
+    Good "bunkhouse-approval-v1" signature for ed25519-sk-notouch with ED25519-SK key SHA256:WPTdtW0+EVSVTsKfl+ylAxq1J4siQUzenAgeYhIqpe8
+accept ecdsa-sk-notouch.sshsig as ecdsa-sk-notouch in bunkhouse-approval-v1
+    Good "bunkhouse-approval-v1" signature for ecdsa-sk-notouch with ECDSA-SK key SHA256:KKHTHwrCDP61/8hIsfMiZypbGSgjogSQ1zdArfZQqo8
+accept ed25519-sk.sha256.sshsig as ed25519-sk in bunkhouse-approval-v1
+    Good "bunkhouse-approval-v1" signature for ed25519-sk with ED25519-SK key SHA256:JGanfTTWvd8IwV3DSXqA2UqwU9YxMZMl6+J5tHUx0kQ
+accept ed25519-sk.reserved.sshsig as ed25519-sk in bunkhouse-approval-v1
+    Good "bunkhouse-approval-v1" signature for ed25519-sk with ED25519-SK key SHA256:JGanfTTWvd8IwV3DSXqA2UqwU9YxMZMl6+J5tHUx0kQ
+accept ecdsa-sk.sha256.sshsig as ecdsa-sk in bunkhouse-approval-v1
+    Good "bunkhouse-approval-v1" signature for ecdsa-sk with ECDSA-SK key SHA256:0czts/fXPYhhK+44n/w63WqgH+KpgSRJiqxCezVUlms
+accept ecdsa-sk.reserved.sshsig as ecdsa-sk in bunkhouse-approval-v1
+    Good "bunkhouse-approval-v1" signature for ecdsa-sk with ECDSA-SK key SHA256:0czts/fXPYhhK+44n/w63WqgH+KpgSRJiqxCezVUlms
+accept plain-ed25519.sha256.sshsig as plain-ed25519 in bunkhouse-approval-v1
+    Good "bunkhouse-approval-v1" signature for plain-ed25519 with ED25519 key SHA256:7t1wP59QkKoWXvCOOYL7PHYfxhkrk/wNihQBB58VL7Y
+accept plain-ed25519.reserved.sshsig as plain-ed25519 in bunkhouse-approval-v1
+    Good "bunkhouse-approval-v1" signature for plain-ed25519 with ED25519 key SHA256:7t1wP59QkKoWXvCOOYL7PHYfxhkrk/wNihQBB58VL7Y
+accept plain-ecdsa.sha256.sshsig as plain-ecdsa in bunkhouse-approval-v1
+    Good "bunkhouse-approval-v1" signature for plain-ecdsa with ECDSA key SHA256:0HfCPhVLZ+rNfAJHTSB5Gvcn0uU0c81CMcyT4pb3ji0
+accept plain-ecdsa.reserved.sshsig as plain-ecdsa in bunkhouse-approval-v1
+    Good "bunkhouse-approval-v1" signature for plain-ecdsa with ECDSA key SHA256:0HfCPhVLZ+rNfAJHTSB5Gvcn0uU0c81CMcyT4pb3ji0
+accept plain-rsa.sshsig as plain-rsa in bunkhouse-approval-v1
+    Good "bunkhouse-approval-v1" signature for plain-rsa with RSA key SHA256:gsrC4C7za34U1R6YFJm8GivywA4SEYHUMR5y8+8R120

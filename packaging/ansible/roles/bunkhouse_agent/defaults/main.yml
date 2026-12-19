@@ -1,0 +1,46 @@
+# The role's variables. meta/argument_specs.yml describes each one, and
+# README.md shows them in use.
+
+# present: install the package and enroll the machine. absent: remove the
+# package, which unenrolls the machine and leaves homes in place.
+bunkhouse_state: present
+
+# Where the release's files are: bunkhouse-ARCH.deb or bunkhouse-ARCH.rpm, SHA256SUMS and
+# SHA256SUMS.sig. Give one: an http(s) address the machine downloads from,
+# or a directory on the controller that the role copies from.
+bunkhouse_release_url: ""
+bunkhouse_release_dir: ""
+
+# The release key's lines, in the form ssh-keygen -Y verify takes, that
+# SHA256SUMS must be signed with. By default, the key pinned in this
+# repository's packaging/release/keys/allowed_signers.
+bunkhouse_allowed_signers: "{{ lookup('ansible.builtin.file', role_path ~ '/../../../release/keys/allowed_signers', errors='ignore') | default('', true) }}"
+
+# A version, such as 1.0.0: the machine is upgraded to it when it has
+# another. Empty: install when the package is missing, and otherwise leave
+# it as it is.
+bunkhouse_version: ""
+
+# bunkhoused enroll's options: the line bunkhouse machine add prints.
+bunkhouse_anchor: ""
+bunkhouse_bundle: ""
+bunkhouse_tags: []
+# The tags' kind, protected or delegated, as machines/TAG.yaml says.
+bunkhouse_kind: ""
+# The machine's name in machines/enrolled.yaml. Empty: its host name.
+bunkhouse_name: ""
+# How long enroll waits for a bundle that lists the machine. The agent's
+# service keeps looking after that.
+bunkhouse_enroll_wait: "0"
+
+# true, once: record new tags of the same kind after they were changed in
+# the signed machines/enrolled.yaml.
+bunkhouse_retag: false
+
+# With bunkhouse_state absent, also remove /var/lib/bunkhouse and
+# /etc/bunkhouse. Never homes.
+bunkhouse_purge: false
+
+# Where the role records what it enrolled the machine with. Ansible reads
+# it as the fact ansible_local.bunkhouse.
+bunkhouse_record: /etc/ansible/facts.d/bunkhouse.fact

@@ -1,0 +1,40 @@
+{{- /*
+Links in Markdown.
+
+- A link to a file of the repo, written relative to the file it is in, as the
+  docs under docs/ link to each other (C2-signed-envelopes.md#limits), goes to
+  that file's page when data/docs.toml publishes it, and to the file on GitHub
+  otherwise.
+- A link to a path of the site (/docs/guides/secrets/#who-reads-it) goes to that page, and the
+  build fails if there is none.
+- Anything else, a URL or a #fragment, is left as it is.
+*/ -}}
+{{- $dest := .Destination }}
+{{- $u := urls.Parse $dest }}
+{{- $href := $dest }}
+{{- if and (not $u.Scheme) (not $u.Host) $u.Path }}
+  {{- if hasPrefix $u.Path "/" }}
+    {{- with site.GetPage (strings.TrimSuffix "/" $u.Path) }}
+      {{- $href = .RelPermalink }}
+    {{- else }}
+      {{- errorf "%s: the link to %q goes to no page" $.Page.String $dest }}
+    {{- end }}
+  {{- else }}
+    {{- $source := $.Page.Params.source }}
+    {{- if not $source }}
+      {{- errorf "%s: the link to %q is relative; link to a site path such as /docs/guides/secrets/" $.Page.String $dest }}
+    {{- end }}
+    {{- $target := path.Join (path.Dir $source) $u.Path }}
+    {{- $href = printf "%s/blob/main/%s" site.Params.repo $target }}
+    {{- range hugo.Data.docs.pages }}
+      {{- if eq .source $target }}
+        {{- $href = partial "url.html" (print "/docs/" .path) }}
+      {{- end }}
+    {{- end }}
+  {{- end }}
+  {{- with $u.Fragment }}
+    {{- $href = printf "%s#%s" $href . }}
+  {{- end }}
+{{- end -}}
+<a href="{{ $href }}"{{ with .Title }} title="{{ . }}"{{ end }}>{{ .Text }}</a>
+{{- /* chomp trailing newline */ -}}

@@ -1,0 +1,28 @@
+# The RHEL family gets the .rpm, Debian and Ubuntu the .deb.
+- name: Read the machine's family
+  ansible.builtin.command:
+    argv: [sh, -c, '. /etc/os-release && echo " ${ID_LIKE:-} $ID "']
+  register: bunkhouse_os
+  changed_when: false
+  check_mode: false
+
+- name: Note the package manager
+  ansible.builtin.set_fact:
+    bunkhouse_rpm: "{{ bunkhouse_os.stdout is search(' (rhel|fedora|centos|amzn) ') }}"
+
+- name: Read the package's state
+  ansible.builtin.command:
+    argv: "{{ ['rpm', '-q', '--qf', 'installed %{VERSION}', 'bunkhouse'] if bunkhouse_rpm
+      else ['dpkg-query', '-W', '-f=${db:Status-Status} ${Version}', 'bunkhouse'] }}"
+  register: bunkhouse_pkg
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Install and enroll
+  ansible.builtin.include_tasks: present.yml
+  when: bunkhouse_state == 'present'
+
+- name: Remove
+  ansible.builtin.include_tasks: absent.yml
+  when: bunkhouse_state == 'absent'

@@ -1,0 +1,4 @@
+# Git keeps every file's bytes as they are, on every system: no line-ending
+# conversion. The tests compare files byte for byte, and a policy file with
+# CRLF line endings is refused.
+* -text

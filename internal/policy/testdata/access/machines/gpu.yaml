@@ -1,0 +1,12 @@
+schema: 1
+kind: protected
+login: [group:ml-research]
+standing_admins: [user:ben, user:tim]
+allowed_local_groups: [render]
+local_groups:
+  render: [group:ml-research, user:tim]
+shared_folders:
+  - path: /data/ml-research
+    group: group:ml-research
+    needs_mount: /data
+    read_only_for: group:ml-readers

@@ -1,0 +1,8 @@
+Name: Bunkhouse homes check: logins keep their session while the shared homes server is down
+Default: yes
+Priority: 1
+Session-Interactive-Only: yes
+Session-Type: Additional
+Session:
+	[success=ignore default=1]	pam_succeed_if.so quiet uid >= 10000 uid <= 24999 user ingroup bunkhouse-people
+	optional	pam_exec.so quiet /usr/sbin/bunkhoused session-open --homes

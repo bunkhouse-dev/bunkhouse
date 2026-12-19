@@ -1,0 +1,132 @@
+- name: Check where the release is
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - bunkhouse_release_url | length > 0 or bunkhouse_release_dir | length > 0
+      - bunkhouse_allowed_signers | split('\n') | select('match', '^[^#\s]') | list | length > 0
+    fail_msg: >-
+      The package is {{ 'not installed' if not bunkhouse_installed else 'at ' ~ bunkhouse_installed_version ~
+      ', not ' ~ bunkhouse_want_version }}: give bunkhouse_release_url or bunkhouse_release_dir, where a
+      release's package (bunkhouse-ARCH.deb or bunkhouse-ARCH.rpm), SHA256SUMS and SHA256SUMS.sig are, and bunkhouse_allowed_signers, the
+      release key's line from packaging/release/keys/allowed_signers, if this copy of the role has none.
+
+# As the package manager names it: amd64 and arm64 for dpkg, x86_64 and
+# aarch64 for rpm.
+- name: Read the machine's architecture
+  ansible.builtin.command:
+    argv: "{{ ['uname', '-m'] if bunkhouse_rpm else ['dpkg', '--print-architecture'] }}"
+  register: bunkhouse_arch
+  changed_when: false
+  check_mode: false
+
+- name: Check that there is a package for it
+  ansible.builtin.assert:
+    quiet: true
+    that: bunkhouse_arch.stdout in (['x86_64', 'aarch64'] if bunkhouse_rpm else ['amd64', 'arm64'])
+    fail_msg: "There is no Bunkhouse package for {{ bunkhouse_arch.stdout }}: only amd64 and arm64."
+
+- name: Make a private directory for the release's files
+  ansible.builtin.tempfile:
+    state: directory
+    suffix: .bunkhouse
+  register: bunkhouse_tmp
+
+- name: Fetch, check and install the package
+  vars:
+    bunkhouse_file: "bunkhouse-{{ bunkhouse_arch.stdout }}.{{ 'rpm' if bunkhouse_rpm else 'deb' }}"
+    bunkhouse_files: [SHA256SUMS, SHA256SUMS.sig, "{{ bunkhouse_file }}"]
+  block:
+    - name: Download the release's files
+      ansible.builtin.get_url:
+        url: "{{ bunkhouse_release_url | regex_replace('/+$', '') }}/{{ item }}"
+        dest: "{{ bunkhouse_tmp.path }}/{{ item }}"
+        mode: "0644"
+      loop: "{{ bunkhouse_files }}"
+      when: bunkhouse_release_url | length > 0
+
+    - name: Copy the release's files
+      ansible.builtin.copy:
+        src: "{{ bunkhouse_release_dir }}/{{ item }}"
+        dest: "{{ bunkhouse_tmp.path }}/{{ item }}"
+        mode: "0644"
+      loop: "{{ bunkhouse_files }}"
+      when: bunkhouse_release_dir | length > 0
+
+    - name: Write the release key
+      ansible.builtin.copy:
+        content: "{{ (bunkhouse_allowed_signers | split('\n') | select('match', '^[^#\\s]') | join('\n')) ~ '\n' }}"
+        dest: "{{ bunkhouse_tmp.path }}/allowed_signers"
+        mode: "0644"
+
+    # As install-machine.sh checks: SHA256SUMS's signature against the
+    # release key, then the package against SHA256SUMS. The directory and
+    # the file are arguments, never part of the script.
+    - name: Check SHA256SUMS's signature and the package
+      ansible.builtin.command:
+        argv:
+          - sh
+          - -c
+          - |
+            set -eu
+            cd "$1"
+            command -v ssh-keygen >/dev/null || {
+              echo "ssh-keygen is not installed, and it checks the release's signature: install openssh-client" >&2
+              exit 1
+            }
+            if ! ssh-keygen -Y verify -f allowed_signers -I bunkhouse-release -n bunkhouse-release \
+              -s SHA256SUMS.sig <SHA256SUMS >/dev/null 2>&1; then
+              echo "SHA256SUMS is not signed by Bunkhouse's release key, so nothing was installed. Do not use these files; report it to the Bunkhouse maintainers" >&2
+              exit 1
+            fi
+            want=$(awk -v f="$2" '$2 == f { print $1 }' SHA256SUMS)
+            got=$(sha256sum "$2" | cut -d' ' -f1)
+            if [ -z "$want" ] || [ "$got" != "$want" ]; then
+              echo "$2 is not the file SHA256SUMS lists, so nothing was installed. Do not use it; fetch it again, and report it if it happens again" >&2
+              exit 1
+            fi
+          - verify
+          - "{{ bunkhouse_tmp.path }}"
+          - "{{ bunkhouse_file }}"
+      changed_when: false
+
+    # apt reads the package as its own user.
+    - name: Let apt read the package
+      ansible.builtin.file:
+        path: "{{ bunkhouse_tmp.path }}"
+        mode: "0755"
+
+    - name: Install the package
+      ansible.builtin.apt:
+        deb: "{{ bunkhouse_tmp.path }}/{{ bunkhouse_file }}"
+      when: not bunkhouse_rpm
+
+    # The .rpm carries no signature of its own: SHA256SUMS, checked above
+    # against the release key, is what vouches for it, as for the .deb.
+    - name: Install the package with dnf
+      ansible.builtin.dnf:
+        name: "{{ bunkhouse_tmp.path }}/{{ bunkhouse_file }}"
+        disable_gpg_check: true
+        state: present
+      when: bunkhouse_rpm
+
+  always:
+    - name: Remove the release's files
+      ansible.builtin.file:
+        path: "{{ bunkhouse_tmp.path }}"
+        state: absent
+
+- name: Read the installed version
+  ansible.builtin.command:
+    argv: "{{ ['rpm', '-q', '--qf', '%{VERSION}', 'bunkhouse'] if bunkhouse_rpm else ['dpkg-query', '-W', '-f=${Version}', 'bunkhouse'] }}"
+  register: bunkhouse_now
+  changed_when: false
+  check_mode: false
+
+- name: Check that it is the version asked for
+  ansible.builtin.assert:
+    quiet: true
+    that: bunkhouse_want_version | length == 0 or bunkhouse_now.stdout == bunkhouse_want_version
+    fail_msg: >-
+      The release at {{ bunkhouse_release_url or bunkhouse_release_dir }} installed bunkhouse
+      {{ bunkhouse_now.stdout }}, and bunkhouse_version asks for {{ bunkhouse_want_version }}:
+      point the role at that release.

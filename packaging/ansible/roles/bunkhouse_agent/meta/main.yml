@@ -1,0 +1,13 @@
+galaxy_info:
+  role_name: bunkhouse_agent
+  author: Bunkhouse
+  description: Install the Bunkhouse agent and enroll the machine, or remove it.
+  license: Apache-2.0
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Debian
+    - name: Ubuntu
+    - name: EL
+      versions: ["9", "10"]
+    - name: Amazon
+dependencies: []

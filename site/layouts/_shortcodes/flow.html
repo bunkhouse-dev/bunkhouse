@@ -1,0 +1,22 @@
+{{- /* The four parts of Bunkhouse, from a change on a laptop to a machine.
+     Stacks on narrow screens. */ -}}
+<figure class="flow" aria-label="How a change reaches a machine">
+  <div class="flow-step">
+    <div class="flow-where">Your laptop</div>
+    <div class="flow-box"><strong>bunkhouse</strong><span>You make a change</span></div>
+  </div>
+  <div class="flow-arrow"><span>commit</span></div>
+  <div class="flow-group">
+    <div class="flow-where">GitHub</div>
+    <div class="flow-group-body">
+      <div class="flow-box"><strong>Policy repo</strong><span>Plain YAML in Git</span></div>
+      <div class="flow-arrow"><span>the build job signs it</span></div>
+      <div class="flow-box"><strong>Bundle</strong><span>One signed file</span></div>
+    </div>
+  </div>
+  <div class="flow-arrow"><span>each machine fetches it every few minutes</span></div>
+  <div class="flow-step">
+    <div class="flow-where">Each machine</div>
+    <div class="flow-box"><strong>Agent</strong><span>Checks the signature, then applies it</span></div>
+  </div>
+</figure>

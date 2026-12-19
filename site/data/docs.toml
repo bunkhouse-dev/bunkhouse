@@ -1,0 +1,46 @@
+# The repo's own Markdown files that the docs publish, read where they are: the
+# contracts, in the Reference part of the docs. content/docs/_content.gotmpl
+# makes a page of each: its title is the file's first "# " heading, and the page
+# leaves that heading out of its body. layouts/_markup/render-link.html turns a
+# link to one of these files into a link to its page.
+#
+#   source     the file, from the repo root
+#   path       the page, under /docs/
+#   linkTitle  the page's name in the sidebar
+#   weight     its place in its section
+
+[[pages]]
+  source = "docs/contracts/C1-policy-repo.md"
+  path = "reference/policy-repo"
+  linkTitle = "Policy files (C1)"
+  weight = 10
+
+[[pages]]
+  source = "docs/contracts/promises.md"
+  path = "reference/promises"
+  linkTitle = "Promises and limits"
+  weight = 20
+
+[[pages]]
+  source = "docs/contracts/C2-signed-envelopes.md"
+  path = "reference/signed-envelopes"
+  linkTitle = "Signed envelopes (C2)"
+  weight = 30
+
+[[pages]]
+  source = "docs/contracts/C3-host-behaviour.md"
+  path = "reference/host-behaviour"
+  linkTitle = "Host behaviour (C3)"
+  weight = 40
+
+[[pages]]
+  source = "docs/contracts/C4-login-path-files.md"
+  path = "reference/login-path-files"
+  linkTitle = "Login-path files (C4)"
+  weight = 50
+
+[[pages]]
+  source = "docs/contracts/C5-agent-state.md"
+  path = "reference/agent-state"
+  linkTitle = "Agent state (C5)"
+  weight = 60

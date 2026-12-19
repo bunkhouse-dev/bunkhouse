@@ -1,0 +1,11 @@
+0014command=ls-refs
+0017object-format=sha1
+0001001fref-prefix refs/heads/main
+00000012command=fetch
+0017object-format=sha1
+00010010no-progress
+000eofs-delta
+000ddeepen 1
+0032want 90c61e5050f5a11180cdf204fbb71e26b6598e0f
+0009done
+0000

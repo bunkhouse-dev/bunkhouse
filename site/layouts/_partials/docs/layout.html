@@ -1,0 +1,38 @@
+{{- /*
+A page of the docs: the docs' own menu on the left, the page in the middle, and
+the page's headings on the right on wide screens. On a narrow screen the menu
+folds away behind a button.
+*/ -}}
+{{- $toc := strings.Contains .TableOfContents "<li>" }}
+<div class="docs{{ if $toc }} docs-has-toc{{ end }}">
+  <div>
+    <button type="button" class="docs-menu-btn" aria-expanded="false" aria-controls="docs-sidebar">Docs menu</button>
+    <aside class="docs-sidebar" id="docs-sidebar">
+      {{ partial "docs/sidebar.html" . }}
+    </aside>
+  </div>
+  <main class="docs-main">
+    <div class="docs-search" role="search" aria-label="Docs">
+      <pagefind-searchbox placeholder="Search the docs" show-sub-results></pagefind-searchbox>
+    </div>
+    <article class="prose" data-pagefind-body>
+      <h1>{{ .Title }}</h1>
+      {{ .Content }}
+      {{- if and .IsSection (ne . (site.GetPage "/docs")) }}
+      <ul class="docs-list{{ if eq .Path "/docs/commands" }} cmd{{ end }}">
+        {{- range .Pages }}
+        <li><a href="{{ .RelPermalink }}"><strong>{{ .LinkTitle }}</strong><span>{{ .Description | default .Title }}</span></a></li>
+        {{- end }}
+      </ul>
+      {{- end }}
+    </article>
+  </main>
+  {{- if $toc }}
+  <aside class="docs-toc">
+    <div class="docs-toc-inner">
+      <h2 id="toc-h">On this page</h2>
+      {{ replace .TableOfContents `<nav id="TableOfContents">` `<nav id="TableOfContents" aria-labelledby="toc-h">` | safeHTML }}
+    </div>
+  </aside>
+  {{- end }}
+</div>

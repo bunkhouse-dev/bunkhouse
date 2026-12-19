@@ -1,0 +1,8 @@
+## <summary>Bunkhouse: real Linux accounts on shared machines, from a signed policy.</summary>
+## <desc>
+##	<p>
+##	The module declares the types of Bunkhouse's table and keys files and
+##	lets the domains that look up users and groups, and sshd, read them.
+##	It offers no interface to other modules.
+##	</p>
+## </desc>

@@ -1,0 +1,10 @@
+# Where anyone can download the files of the latest release, with no login:
+# the one line below that is not a comment. install.sh, install-machine.sh and
+# bunkhouse machine add use it, and BUNKHOUSE_RELEASE_URL overrides it.
+#
+# None while the repository is private: the files come through GitHub with the
+# person's own login (gh, or GITHUB_TOKEN). Once it is public, this becomes
+#
+#   https://github.com/bunkhouse-dev/bunkhouse/releases/latest/download
+#
+# and later the address on bunkhouse.io that serves the same files.

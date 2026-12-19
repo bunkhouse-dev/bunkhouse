@@ -1,0 +1,23 @@
+schema: 1
+people:
+  tim:
+    uid: 10000
+    subid_start: 1879048192
+    name: "Tim"
+    status: "active"
+  priya:
+    uid: 10001
+    subid_start: 1879113728
+    name: "Priya"
+    status: "active"
+  sarah:
+    uid: 10002
+    subid_start: 1879179264
+    name: "Sarah"
+    status: "active"
+  ben:
+    uid: 10003
+    subid_start: 1879244800
+    name: "Ben"
+    status: "removed"
+    removed_at: "2026-12-16T09:30:00Z"

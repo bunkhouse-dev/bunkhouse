@@ -1,0 +1,19 @@
+# Build output. Anchored to the repo root, so that neither can ever match a source
+# directory further down.
+/bin/
+/dist/
+
+# Go test binaries, coverage and profiles
+*.test
+*.out
+*.prof
+
+# A go.work file is a personal set-up and is not shared.
+/go.work
+/go.work.sum
+
+# Agent worktrees: full copies of the repo.
+/.claude/worktrees/
+
+# Python bytecode from running the models
+__pycache__/

@@ -1,0 +1,11 @@
+{{- /* A plain page of prose, such as Privacy and Security. */ -}}
+{{ define "main" }}
+<main class="mk">
+<div class="wrap-narrow">
+  <article class="prose" style="padding: clamp(40px, 7vw, 72px) 0 88px">
+    <h1>{{ .Title }}</h1>
+    {{ .Content }}
+  </article>
+</div>
+</main>
+{{ end }}

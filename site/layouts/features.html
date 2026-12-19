@@ -1,0 +1,196 @@
+{{ define "main" }}
+<main class="mk">
+<section class="page-intro">
+  <h1 class="page-title">Everything a small team needs to share Linux machines.</h1>
+  <p class="lede">All of it is in the free version, on Debian, Ubuntu, RHEL, Rocky, Alma and Amazon Linux machines.</p>
+  <p class="jump"><a href="#people">People and groups</a> · <a href="#machines">Machines</a> · <a href="#storage">Storage and GPUs</a> · <a href="#secrets">Secrets and dotfiles</a> · <a href="#sync">Sync</a> · <a href="#visibility">Seeing everything</a></p>
+</section>
+<section id="people" aria-labelledby="people-h" class="feature">
+  <div class="feature-inner">
+    <p class="eyebrow">People and groups</p>
+    <h2 id="people-h">Real accounts, the same everywhere</h2>
+    <p class="feature-text">Each person gets their own login, home folder and groups, with the same user and group IDs on every machine, so shared files keep the same owners.</p>
+    <div class="cards">
+      <div class="card">
+        <h3>Add people from GitHub</h3>
+        <p>Their SSH keys come from GitHub, or from a file. Usernames follow one rule across the team.</p><pre class="term">$ bunkhouse person add sarah \
+    "Sarah Chen" \
+    --github THEIR-HANDLE \
+    --group ml-research</pre>
+      </div>
+      <div class="card">
+        <h3>Groups</h3>
+        <p>Groups of people and groups of groups. Give a group logins, sudo, a machine's local groups like <code>docker</code> or <code>render</code>, or a shared folder.</p>
+      </div>
+      <div class="card">
+        <h3>Leaving is one command</h3>
+        <p>Each machine locks the account and ends its sessions when it picks up the change. Another command lists the secrets to rotate.</p><pre class="term">$ bunkhouse person remove jlee</pre>
+      </div>
+      <div class="card">
+        <h3>Service accounts</h3>
+        <p>For Ansible, CI deploys and batch jobs. Each one logs in with its own key, has the same user ID on every machine and joins groups like anyone else. No password, and never an admin.</p><pre class="term">$ bunkhouse service-account \
+    add ansible "Ansible" \
+    --key ansible.pub --group ops</pre>
+      </div>
+      <div class="card">
+        <h3>No directory server</h3>
+        <p>No LDAP or SSSD to run. Each machine keeps its own table, so logins keep working when the network or GitHub is down.</p>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="machines" aria-labelledby="machines-h" class="feature tint">
+  <div class="feature-inner">
+    <p class="eyebrow">Machines</p>
+    <h2 id="machines-h">Dev boxes and production, each with the right rules</h2>
+    <p class="feature-text">You choose delegated or protected for each kind of machine. Adding a machine is one command.</p>
+    <div class="cards">
+      <div class="card">
+        <h3>Delegated: most machines</h3>
+        <p>The team gets accounts and, if you like, sudo. A change only needs a merge, and each machine picks it up on its next check, every five minutes or so. Tailscale SSH works. Dev boxes, sandboxes and many GPU boxes live here.</p>
+      </div>
+      <div class="card">
+        <h3>Protected: when root should need an admin's key</h3>
+        <p>For production, and for shared boxes holding data not everyone should see. Nobody's everyday account has sudo there. Admins use a separate admin account, and anything that grants power needs an admin's own signature, from a YubiKey if you like. With two admins, changing the admins takes both, unless you choose otherwise.</p>
+      </div>
+      <div class="card">
+        <h3>Add a machine in one command</h3>
+        <p>Bunkhouse installs itself over SSH, enrolls the machine and gives it its tags. If it's already in use, a read-only scan first lists its accounts, their files and anything that would clash.</p><pre class="term">$ bunkhouse migrate scan \
+    --ssh root@gpu-07
+$ bunkhouse machine add \
+    --ssh root@gpu-07 --tags gpu</pre>
+      </div>
+      <div class="card">
+        <h3>Temporary access</h3>
+        <p>An approval turns on someone's signed admin account on a protected machine for a while, with a reason. When it ends, the account's keys and sudo stop working. They can ask with <code>bunkhouse request admin</code>, and you approve the pull request with <code>bunkhouse approve --pr</code>.</p><pre class="term">$ bunkhouse approve sarah \
+    --tag prod --for 4h \
+    --reason "hotfix"</pre>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="storage" aria-labelledby="storage-h" class="feature">
+  <div class="feature-inner">
+    <p class="eyebrow">Storage, containers and GPUs</p>
+    <h2 id="storage-h">Shared machines that just work</h2>
+    <p class="feature-text">Every person and group has the same IDs on every machine, so files and jobs keep the same owner from one box to the next.</p>
+    <div class="cards">
+      <div class="card">
+        <h3>Shared team folders</h3>
+        <p>Folders such as <code>/data/ml-research</code>, with the right group and permissions on every machine of a kind.</p><pre class="term">$ bunkhouse folder add /data/ml-research \
+    --tag gpu --group ml-research</pre>
+      </div>
+      <div class="card">
+        <h3>NFS, set up for you</h3>
+        <p>Pick one machine to serve a folder and the machines that mount it. Bunkhouse sets up the server, the export and the mounts with safe settings, and uses Tailscale between them when it's there. A NAS, EFS or Filestore works too, and files show the right owner everywhere.</p>
+      </div>
+      <div class="card">
+        <h3>Your home on every machine</h3>
+        <p>Optionally, keep everyone's home on one NFS server, so your files, dotfiles and shell history are the same on every machine you log in to.</p>
+      </div>
+      <div class="card">
+        <h3>Containers, GPUs and schedulers</h3>
+        <p>Sub-IDs for rootless Podman and Docker, GPU device groups like <code>render</code>, and the same user IDs for Slurm, Kubernetes jobs and JupyterHub. Per-person limits on memory, CPUs and processes keep one person's job from taking a shared box.</p>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="secrets" aria-labelledby="secrets-h" class="feature tint">
+  <div class="feature-inner">
+    <p class="eyebrow">Secrets and dotfiles</p>
+    <h2 id="secrets-h">The things people copy around by hand</h2>
+    <p class="feature-text">Secret values are encrypted in your policy repo and delivered only to the people and services that should have them. Dotfiles aren't encrypted and every machine can read them, so keep tokens out of them.</p>
+    <div class="cards">
+      <div class="card">
+        <h3>Secrets for groups</h3>
+        <p>An API token for a group, on the machines you choose, as a file or an environment variable. Nobody outside the group can read it, apart from root.</p><pre class="term">$ bunkhouse secret add hf-token \
+    --tags gpu \
+    --group ml-research \
+    --env HF_TOKEN</pre>
+      </div>
+      <div class="card">
+        <h3>Secrets for services</h3>
+        <p>Hand a secret to a systemd service on the machine, without putting it in a config file.</p>
+      </div>
+      <div class="card">
+        <h3>Your dotfiles, everywhere</h3>
+        <p>Push your <code>.bashrc</code> and <code>.vimrc</code> once and they're on every machine you can log in to.</p><pre class="term">$ bunkhouse dotfiles push \
+    ~/.bashrc ~/.vimrc</pre>
+      </div>
+      <div class="card">
+        <h3>Rotation checklist</h3>
+        <p>When someone leaves, Bunkhouse lists the secrets they could read, through their groups, their laptop or root on a machine, even after they're removed. It's a starting point. Change each token at its source too.</p>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="sync" aria-labelledby="sync-h" class="feature">
+  <div class="feature-inner">
+    <p class="eyebrow">Sync, if you want it</p>
+    <h2 id="sync-h">Use the tools you already have</h2>
+    <p class="feature-text">None of these are required. Bunkhouse works on its own with GitHub, or plain Git.</p>
+    <div class="cards">
+      <div class="card">
+        <h3>Google Workspace and Microsoft Entra ID</h3>
+        <p>Choose which groups to bring in. People and groups follow your directory every hour. By default, up to five removals a run go out on their own. Above that, the job waits for you to confirm. A dry run shows what it would change.</p>
+      </div>
+      <div class="card">
+        <h3>Tailscale</h3>
+        <p>Bunkhouse keeps your tailnet's SSH rules in step with your team, so everyone lands in their own account. It changes only its own rules, but its access could reach more. If you'd rather it didn't have that, <a href="{{ partial "url.html" "/docs/integrations/tailscale" }}#or-paste-the-rules">paste the rules yourself</a>.</p>
+      </div>
+      <div class="card">
+        <h3>Ansible</h3>
+        <p>An inventory from your policy, and a role that installs Bunkhouse and enrolls machines as part of your playbooks.</p>
+      </div>
+      <div class="card">
+        <h3>Git, all the way</h3>
+        <p>Every change is a commit you can review, and another commit undoes it. That won't take back a token someone already copied. Protected repos can require a pull request.</p>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="visibility" aria-labelledby="visibility-h" class="feature tint">
+  <div class="feature-inner">
+    <p class="eyebrow">Seeing everything</p>
+    <h2 id="visibility-h">See everything</h2>
+    <p class="feature-text">Answer “who can get into what?” from your laptop, without logging in to a single machine.</p>
+    <div class="cards">
+      <div class="card card-wide">
+        <h3>Your whole setup is a folder you can read</h3>
+        <p>Every person, group, machine, sudo rule and secret is in plain YAML in your policy repo. Read it, search it, diff it, and see every change in the history. Secret values stay encrypted, but who can read them is in plain sight.</p>
+        <pre class="term tree">acme-policy/
+├── admins.yaml           <span class="c-note"># who the admins are, and their keys</span>
+├── groups.yaml           <span class="c-note"># groups and who's in them</span>
+├── people/
+│   ├── people.yaml       <span class="c-note"># everyone: username, name, IDs</span>
+│   ├── keys/             <span class="c-note"># their SSH keys</span>
+│   └── dotfiles/         <span class="c-note"># their own dotfiles</span>
+├── machines/
+│   ├── dev.yaml          <span class="c-note"># who logs in and who has sudo</span>
+│   ├── gpu.yaml
+│   └── enrolled.yaml     <span class="c-note"># every machine and its tags</span>
+├── secrets/
+│   └── access.yaml       <span class="c-note"># who can read what (values encrypted)</span>
+└── dotfiles/             <span class="c-note"># the team's dotfiles</span>
+
+$ git log -p machines/dev.yaml   <span class="c-note"># who gave sarah sudo, and when?</span></pre>
+      </div>
+      <div class="card">
+        <h3>Access, by person or by machine</h3>
+        <p>Who can log in where, who has sudo, and who can read which secret, from the policy itself.</p><pre class="term">$ bunkhouse access --person sarah</pre>
+      </div>
+      <div class="card">
+        <h3>Status</h3>
+        <p>What's published and what's waiting for review. On any machine, what it last applied and anything it refused.</p><pre class="term">$ bunkhouse status</pre>
+      </div>
+    </div>
+  </div>
+</section>
+{{ partial "next.html" (dict
+  "title" "Try it on a dev box"
+  "text" "Start with one machine where your team already has sudo. It's a few commands from your laptop."
+  "primary" (slice "Get started" (partial "url.html" "/get-started"))
+  "secondary" (slice "Is it safe? →" (partial "url.html" "/safety"))
+) }}
+</main>
+{{ end }}

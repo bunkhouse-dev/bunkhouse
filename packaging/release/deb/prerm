@@ -1,0 +1,29 @@
+#!/bin/sh
+# Removing the package puts the host back as it was before it was enrolled,
+# with bunkhoused unenroll, which leaves the homes of managed accounts in
+# place. An upgrade leaves the host enrolled.
+#
+# If unenrolling fails, the removal stops here and the package stays
+# installed: removing the programs from under an enrolled host would leave
+# sshd and the C library pointing at programs that are gone.
+set -e
+
+enrolled() {
+	[ -e /etc/bunkhouse ] || [ -e /var/lib/bunkhouse/agent ] ||
+		[ -e /etc/ssh/sshd_config.d/00-bunkhouse.conf ] ||
+		grep -Eq '^(passwd|group):.*[[:space:]]bunkhouse([[:space:]]|$)' /etc/nsswitch.conf 2>/dev/null
+}
+
+case "$1" in
+remove)
+	if enrolled; then
+		if ! /usr/sbin/bunkhoused unenroll; then
+			echo "bunkhouse: unenrolling this host failed, so the package stays installed." >&2
+			echo "bunkhouse: fix what bunkhoused unenroll says above, then remove the package again." >&2
+			exit 1
+		fi
+	fi
+	;;
+esac
+
+exit 0

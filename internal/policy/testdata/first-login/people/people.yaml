@@ -1,0 +1,7 @@
+schema: 1
+people:
+  tim:
+    uid: 10000
+    subid_start: 1879048192
+    name: "Tim"
+    status: "active"

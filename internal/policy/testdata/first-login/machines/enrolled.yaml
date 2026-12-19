@@ -1,0 +1,7 @@
+schema: 1
+hosts:
+  dev-1:
+    host_key: "ed25519:E3jd1jkxuRiV/iJRKjvVm4bmwiIXj6Y+J33UcEyjn5E="
+    age_recipient: age1qyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqs3290gq
+    tags: [tag:dev]
+    enrolled_at: 2026-12-17T09:30:00Z

@@ -1,0 +1,91 @@
+# The Bunkhouse website and docs. Build with ./build.sh, preview with ./serve.sh.
+# The pinned versions of Hugo, Go and Pagefind are in versions.env.
+
+# Pages link to each other by path; og:url and og:image need the whole URL.
+# serve.sh sets its own, and so does build.sh when BASE_URL is set.
+baseURL = "https://bunkhouse.io/"
+title = "Bunkhouse"
+locale = "en"
+disableKinds = ["taxonomy", "term", "rss", "sitemap", "robotsTXT"]
+enableRobotsTXT = false
+
+[params]
+  repo = "https://github.com/bunkhouse-dev/bunkhouse"
+  discussions = "https://github.com/bunkhouse-dev/bunkhouse/discussions"
+  # TODO: GitHub Sponsors still needs setting up for bunkhouse-dev; this is where it will be.
+  sponsor = "https://github.com/sponsors/bunkhouse-dev"
+  # The project's public address: the Support page's contact form sends to it.
+  contact = "support@bunkhouse.io"
+
+[markup.goldmark.parser]
+  autoHeadingIDType = "github"
+[markup.goldmark.renderer]
+  # The docs are the repo's own Markdown, reviewed like code.
+  unsafe = true
+[markup.highlight]
+  noClasses = false
+  lineNos = false
+[markup.tableOfContents]
+  startLevel = 2
+  endLevel = 3
+  ordered = false
+
+[menus]
+  [[menus.main]]
+    name = "Features"
+    pageRef = "/features"
+    weight = 10
+  [[menus.main]]
+    name = "Get started"
+    pageRef = "/get-started"
+    weight = 20
+  [[menus.main]]
+    name = "Is it safe?"
+    pageRef = "/safety"
+    weight = 30
+  [[menus.main]]
+    name = "Docs"
+    pageRef = "/docs"
+    weight = 40
+  [[menus.main]]
+    name = "Support"
+    pageRef = "/support"
+    weight = 50
+  [[menus.main]]
+    name = "GitHub ↗"
+    url = "https://github.com/bunkhouse-dev/bunkhouse" # as params.repo
+    weight = 60
+
+# The docs' own pages are Markdown under content/docs/. The reference publishes
+# the repo's contracts under docs/contracts/, read where they are: not
+# docs/guides/.
+# content/docs/_content.gotmpl makes their pages, and data/docs.toml lists them.
+# The command reference is generated into _generated/ by build.sh.
+[module]
+  [[module.mounts]]
+    source = "content"
+    target = "content"
+  [[module.mounts]]
+    source = "_generated/commands"
+    target = "content/docs/commands"
+  [[module.mounts]]
+    source = "assets"
+    target = "assets"
+  [[module.mounts]]
+    source = "../docs"
+    target = "assets/repo-docs"
+    files = ["contracts/*.md"]
+  [[module.mounts]]
+    source = "layouts"
+    target = "layouts"
+  [[module.mounts]]
+    source = "data"
+    target = "data"
+  [[module.mounts]]
+    source = "static"
+    target = "static"
+  # The search index that serve.sh makes for hugo server. build.sh makes its own
+  # in public/pagefind, after Hugo.
+  [[module.mounts]]
+    source = "_pagefind"
+    target = "static/pagefind"

@@ -1,0 +1,28 @@
+#!/bin/sh
+# After a removal systemd forgets the unit. A purge also removes what
+# Bunkhouse keeps on the host beyond the package: what is left in
+# /var/lib/bunkhouse after unenrolling, such as the copies kept of admin
+# accounts' edits, and /etc/bunkhouse if anything is left of it. Homes are
+# never touched, the admin accounts' homes in /var/lib/bunkhouse/admin-homes
+# included (C5: a home is never removed).
+set -e
+
+case "$1" in
+remove)
+	if [ -d /run/systemd/system ]; then
+		systemctl daemon-reload || true
+	fi
+	;;
+purge)
+	if [ -d /var/lib/bunkhouse ]; then
+		find /var/lib/bunkhouse -mindepth 1 -maxdepth 1 ! -name admin-homes -exec rm -rf {} +
+		rmdir /var/lib/bunkhouse 2>/dev/null || true
+	fi
+	rm -rf /etc/bunkhouse
+	if [ -d /run/systemd/system ]; then
+		systemctl daemon-reload || true
+	fi
+	;;
+esac
+
+exit 0

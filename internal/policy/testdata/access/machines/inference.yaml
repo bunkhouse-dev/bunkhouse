@@ -1,0 +1,4 @@
+schema: 1
+kind: protected
+admin_only: true
+standing_admins: [user:tim]

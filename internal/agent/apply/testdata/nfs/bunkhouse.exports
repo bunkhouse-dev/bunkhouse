@@ -1,0 +1,4 @@
+# Written by bunkhoused from the nfs_exports of this host's tags.
+# Change the policy, not this file: the agent writes it again.
+# scratch
+/data/scratch 10.0.0.0/24(rw,sync,root_squash,no_subtree_check,sec=sys) fd00:1::/64(rw,sync,root_squash,no_subtree_check,sec=sys)

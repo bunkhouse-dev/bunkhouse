@@ -1,0 +1,70 @@
+{
+  "_meta": {
+    "hostvars": {
+      "dev-1": {
+        "bunkhouse_tags": [
+          "dev"
+        ]
+      },
+      "gpu-3": {
+        "bunkhouse_tags": [
+          "gpu"
+        ]
+      },
+      "gpu-4": {
+        "bunkhouse_tags": [
+          "gpu",
+          "inference"
+        ]
+      },
+      "inf-1": {
+        "bunkhouse_tags": [
+          "inference"
+        ]
+      }
+    }
+  },
+  "bunkhouse_delegated": {
+    "children": [
+      "dev"
+    ]
+  },
+  "bunkhouse_protected": {
+    "children": [
+      "db",
+      "gpu",
+      "inference"
+    ]
+  },
+  "db": {
+    "vars": {
+      "bunkhouse_kind": "protected"
+    }
+  },
+  "dev": {
+    "hosts": [
+      "dev-1"
+    ],
+    "vars": {
+      "bunkhouse_kind": "delegated"
+    }
+  },
+  "gpu": {
+    "hosts": [
+      "gpu-3",
+      "gpu-4"
+    ],
+    "vars": {
+      "bunkhouse_kind": "protected"
+    }
+  },
+  "inference": {
+    "hosts": [
+      "gpu-4",
+      "inf-1"
+    ],
+    "vars": {
+      "bunkhouse_kind": "protected"
+    }
+  }
+}

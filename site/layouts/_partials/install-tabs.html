@@ -1,0 +1,13 @@
+{{- /* The install line, as a switch between macOS and Linux, and Windows,
+     with Windows chosen for visitors on Windows. Used once per page: on
+     Get started and in the docs quickstart. */ -}}
+      <div class="os-tabs">
+        <input type="radio" name="os" id="os-unix" checked><label for="os-unix">macOS and Linux</label>
+        <input type="radio" name="os" id="os-win"><label for="os-win">Windows</label>
+        <pre class="term os-unix">$ curl -fsSL \
+    https://bunkhouse.io/install.sh | sh
+<span class="c-ok">✓</span> bunkhouse installed in ~/.local/bin</pre>
+        <pre class="term os-win">PS&gt; irm https://bunkhouse.io/install.ps1 | iex
+<span class="c-ok">✓</span> bunkhouse installed; open a new terminal</pre>
+      </div>
+      <script>if (/Windows/.test(navigator.userAgent)) document.getElementById('os-win').checked = true</script>

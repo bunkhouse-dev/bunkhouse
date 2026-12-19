@@ -1,0 +1,18 @@
+schema: 1
+org_id: org-7f3k2m9xq4
+epoch: 1
+quorum:
+  admins: 1
+  privileged: 1
+  approval: 1
+ttl:
+  login: 7d
+  privileged: 24h
+admins:
+  tim:
+    keys:
+      - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIGemBFE4eA8uPh1Betzk8SXpKnXwC52kHjHnUPHRgMK laptop"
+bundle_keys:
+  build-2026-12:
+    ed25519: "4P/tE8TtaP4AUq8eeLPg6Hcw5+im8Bb1hDqXDHIOYZk="
+    not_after: 2027-03-01T00:00:00Z

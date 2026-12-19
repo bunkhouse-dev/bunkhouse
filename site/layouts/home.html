@@ -1,0 +1,172 @@
+{{ define "main" }}
+{{- $start := partial "url.html" "/get-started" }}
+{{- $support := partial "url.html" "/support" }}
+<main class="mk">
+<div class="wrap">
+  <section class="hero">
+    <div class="hero-text">
+      <h1>Accounts, sudo, secrets and shared storage on every Linux box.</h1>
+      <p class="hero-lede">Add people and machines with a few commands from your laptop, or mirror your team from Google or Microsoft. A small agent on each machine keeps everything in step, with no servers to run or scripts to keep up.</p>
+      <div class="hero-actions">
+        <a href="{{ $start }}" class="btn btn-lg">Get started</a>
+        <a href="{{ partial "url.html" "/docs" }}" class="btn btn-lg btn-outline">Read the docs</a>
+      </div>
+      <p class="hero-note">Free and open source · Paid help if you want it</p>
+    </div>
+    <figure class="hero-figure">
+      <div class="sticky">
+        <span aria-hidden="true" class="tape"></span>
+        <blockquote>I don't want to be a Linux admin. I just want to get to work.</blockquote>
+        <figcaption>– Everyone</figcaption>
+      </div>
+    </figure>
+  </section>
+
+  <section aria-labelledby="familiar" class="familiar">
+    <h2 id="familiar">Sound familiar?</h2>
+    <ul class="notes">
+        <li><span aria-hidden="true" class="tape"></span>Everyone log in as “ubuntu” on the GPU box.</li>
+        <li><span aria-hidden="true" class="tape"></span>If /data says your files belong to Priya, that's normal. Just chown them.</li>
+        <li><span aria-hidden="true" class="tape"></span>Did anyone take Jordan's key off gpu-3? And gpu-4??</li>
+        <li><span aria-hidden="true" class="tape"></span>Everyone has sudo for now. PLEASE don't break anything.</li>
+        <li><span aria-hidden="true" class="tape"></span>Need the HF token? Copy the .env from Sam's home folder.</li>
+        <li><span aria-hidden="true" class="tape"></span>Please stop changing the .bashrc. It's everyone's.</li>
+        <li><span aria-hidden="true" class="tape"></span>Tailscale works now! For an account on the box, ask Dave.</li>
+    </ul>
+    <p class="familiar-text">The textbook fix is a stack of systems: a directory server like FreeIPA for accounts, a vault for secrets, scripts for keys, sudo and dotfiles, and file shares set up by hand. Each one is something new to learn, run and debug. The other option is an identity platform priced for a company ten times your size.</p>
+    <p class="familiar-punch">Or just shared machines that work for everyone.</p>
+  </section>
+
+  <section aria-label="Example" class="example">
+    <h2>A new teammate and a new machine, in two commands.</h2>
+    <p class="example-sub">Sarah joins the research team, and you add a GPU box to a policy that's already set up.</p>
+    <div class="panes">
+      <div class="window col-460">
+        <div class="window-bar">on your laptop</div>
+        <pre><span class="c-prompt">$</span> bunkhouse person add sarah \
+    "Sarah Chen" --github sarahk \
+    --group ml-research
+<span class="c-accent">✓</span> sarah: UID 10002, 2 keys, committed
+
+<span class="c-prompt">$</span> bunkhouse machine add \
+    --ssh root@gpu-07 --tags gpu
+<span class="c-accent">✓</span> gpu-07 installed and enrolled
+  signed and accepted</pre>
+      </div>
+      <div class="window window-dark col-400">
+        <div class="window-bar">on gpu-07, a few minutes later</div>
+        <pre>$ ssh sarah@gpu-07
+sarah@gpu-07:~$ id
+uid=10002(sarah) groups=…(ml-research)
+sarah@gpu-07:~$ echo ${HF_TOKEN:0:6}…
+hf_a8K…
+sarah@gpu-07:~$ ls -ld /data/ml-research
+drwxrws---+ root ml-research</pre>
+      </div>
+    </div>
+  </section>
+</div>
+
+<section aria-labelledby="more" class="tint">
+  <div class="wrap more">
+    <h2 id="more">Everything else a shared machine needs.</h2>
+    <div class="minis">
+      <div class="mini"><h3>Secrets that know your team</h3><p>API tokens encrypted in your repo and delivered to the Linux group that needs them. No vault to run, and no second set of roles to keep in step.</p></div>
+      <div class="mini"><h3>Your dotfiles, everywhere</h3><p>Push your shell setup once, and it's in your home on every machine you can log in to.</p></div>
+      <div class="mini"><h3>When someone leaves</h3><p>Remove them once. Every machine locks the account and ends their sessions, and one command lists the secrets to rotate.</p></div>
+      <div class="mini"><h3>Service accounts</h3><p>For Ansible, CI deploys and batch jobs. Each gets its own key and the same user ID on every machine.</p></div>
+      <div class="mini"><h3>Shared folders and homes</h3><p>Team folders with the right group on every machine, served over NFS if you like. Optionally, your home is the same everywhere too.</p></div>
+      <div class="mini"><h3>Temporary sudo</h3><p>Root on a production machine for a few hours, with a reason. An approval turns on the person's signed admin account. When it ends, the account's keys and sudo stop working and the agent ends its sessions.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="split">
+    <div class="col-420">
+      <h2 class="git-title">Your policy lives in Git.</h2>
+      <p class="git-text">The commands write small YAML files in a repo you own. Review them in a pull request, diff them, and undo a change with another commit. Each machine checks the signed bundle before it applies anything.</p>
+      <div class="mini-grid">
+        <div><h3>Same IDs everywhere</h3><p>Shared files keep the same owners across machines.</p></div>
+        <div><h3>Signed, separate admin accounts</h3><p>Protected machines give sudo only to separate admin accounts, with an admin's signature.</p></div>
+      </div>
+    </div>
+    <div class="window window-white col-420">
+      <div class="window-bar">machines/gpu.yaml</div>
+      <pre><span class="c-prompt"># shared research boxes; researchers have no sudo</span>
+<span class="c-accent">schema:</span> 1
+<span class="c-accent">kind:</span> protected
+<span class="c-accent">login:</span> [group:ml-research, group:ml-platform]
+<span class="c-accent">standing_admins:</span> [user:priya]
+<span class="c-accent">allowed_local_groups:</span> [render]
+<span class="c-accent">local_groups:</span>
+  <span class="c-accent">render:</span> [group:ml-research]
+<span class="c-accent">shared_folders:</span>
+  - <span class="c-accent">path:</span> /data/ml-research
+    <span class="c-accent">group:</span> group:ml-research</pre>
+    </div>
+  </div>
+</section>
+
+<section class="tint">
+  <div class="split">
+    <div class="col-380">
+      <h2 class="split-title">Already on Google or Microsoft? Bring your directory along.</h2>
+      <p class="split-text">If you want it, Bunkhouse syncs people and the groups you choose every hour, with read-only access to your directory. Someone suspended is removed first, before anyone is added.</p>
+      <ul class="ticks">
+        <li><span class="tick" aria-hidden="true">✓</span><span>Short usernames: <span class="mono">aokafor</span>, not <span class="mono">amara.okafor</span></span></li>
+        <li><span class="tick" aria-hidden="true">✓</span><span>Groups become Linux groups, shared folders and secret access</span></li>
+        <li><span class="tick" aria-hidden="true">✓</span><span>Every change is a commit you can see</span></li>
+      </ul>
+      <p class="split-aside">If you use neither, add people by GitHub handle and skip this part.</p>
+    </div>
+    <div class="window window-dark col-460">
+      <div class="window-bar">hourly sync · example.com</div>
+      <pre class="loose"><span class="c-gone">− jordan.lee@    suspended → jlee removed</span>
+<span class="c-dim">✓ commit 1 published: 1 removed</span>
+<span class="c-ok">+ amara.okafor@  → aokafor   ml-research</span>
+<span class="c-ok">+ priya.shah@    → pshah     ml-research, infra</span>
+<span class="c-dim">✓ commit 2 published: 2 added</span></pre>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="split split-reverse">
+    <div class="window col-460">
+      <div class="window-bar">$ bunkhouse tailscale sync --dry-run</div>
+      <pre>"ssh": [
+  {
+    <span class="c-accent">"action":</span> "accept",
+    <span class="c-accent">"src":</span>    ["amara.okafor@example.com"],
+    <span class="c-accent">"dst":</span>    ["tag:dev"],
+    <span class="c-accent">"users":</span>  ["aokafor"]
+  },
+  …
+]</pre>
+    </div>
+    <div class="col-380">
+      <h2 class="split-title">Tailscale gets you to the machine. Bunkhouse gives you an account there.</h2>
+      <p class="split-text">We love Tailscale and use it every day. But Tailscale SSH gets you to the box without creating accounts. On delegated machines, like dev boxes, Bunkhouse writes one SSH rule per person into your tailnet policy and keeps them in step with your team, so everyone lands in their own account instead of a shared one or root.</p>
+      <ul class="ticks">
+        <li><span class="tick" aria-hidden="true">✓</span><span>It changes only its own SSH rules, but its access could reach more, so you can <a href="{{ partial "url.html" "/docs/integrations/tailscale" }}#or-paste-the-rules">paste the rules yourself</a> instead</span></li>
+        <li><span class="tick" aria-hidden="true">✓</span><span>Protected machines, like production, keep Tailscale for the network and use plain SSH, with separate admin accounts for sudo</span></li>
+      </ul>
+      <p class="split-aside">Bunkhouse also works with plain SSH over NetBird, Headscale, ZeroTier, or no VPN at all.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="pricing" class="tint">
+  <div class="pricing">
+    <h2 id="pricing">Free and open source</h2>
+    <p class="pricing-text">Everything on this page is in the free version. It runs on your own GitHub, or plain Git.</p>
+    <div class="plans">
+      <div class="plan"><h3>Use it</h3><div class="plan-name">Free</div><p>Install it, read the guide, ask questions in the open.</p><a href="{{ $start }}" class="btn btn-sm">Get started</a></div>
+      <div class="plan"><h3>Get help setting up</h3><div class="plan-name">Paid onboarding</div><p>We set it up with you on your machines, and help when something goes wrong.</p><a href="{{ $support }}" class="btn btn-sm">Contact us</a></div>
+      <div class="plan"><h3>Support the project</h3><div class="plan-name">Donate</div><p>If Bunkhouse saves your team time, chip in to keep it going.</p><a href="{{ $support }}" class="btn btn-sm">Sponsor</a></div>
+    </div>
+  </div>
+</section>
+</main>
+{{ end }}

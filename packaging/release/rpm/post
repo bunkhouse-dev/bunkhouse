@@ -1,0 +1,30 @@
+# %post: the .deb's postinst. Installing the package puts the programs
+# where C4 names them and changes nothing about logins: no line in
+# nsswitch.conf, no authselect profile, no sshd drop-in, no sudo rule, and
+# the agent's service is neither enabled nor started. bunkhoused enroll does
+# all of that.
+#
+# It loads the package's SELinux policy module into the host's policy,
+# where there is one, and gives /var/lib/bunkhouse the labels the module
+# names. Enrollment refuses a host whose SELinux is enabled and whose
+# policy lacks the module. The module is loaded at priority 200, the
+# priority of modules that packages install.
+if [ -x /usr/sbin/semodule ] && [ -d /etc/selinux ]; then
+	if ! /usr/sbin/semodule -X 200 -i /usr/share/selinux/packages/bunkhouse.pp; then
+		echo "bunkhouse: loading the SELinux policy module failed; enrolling this host will refuse until semodule -l lists bunkhouse." >&2
+	fi
+	if /usr/sbin/selinuxenabled 2>/dev/null && [ -d /var/lib/bunkhouse ]; then
+		/usr/sbin/restorecon -R /var/lib/bunkhouse || :
+	fi
+fi
+
+# On an upgrade of an enrolled host the running agent is restarted, so that
+# the agent, the key lookup and the lookup module are of one version (C4,
+# "Versions"). rpm runs this after the new files are in place.
+if [ -d /run/systemd/system ]; then
+	systemctl daemon-reload || :
+	if systemctl is-active --quiet bunkhoused.service; then
+		systemctl restart bunkhoused.service
+	fi
+fi
+exit 0

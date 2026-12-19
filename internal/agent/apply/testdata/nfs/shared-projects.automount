@@ -1,0 +1,11 @@
+# Written by bunkhoused for the NFS export projects of this host's tags.
+# Change the policy, not this file: the agent writes it again.
+[Unit]
+Description=NFS export projects from files-01, mounted when used
+
+[Automount]
+Where=/shared/projects
+TimeoutIdleSec=600
+
+[Install]
+WantedBy=remote-fs.target

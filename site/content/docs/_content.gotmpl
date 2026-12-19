@@ -1,0 +1,30 @@
+{{- /*
+Makes a page of each of the repo's own Markdown files listed in data/docs.toml,
+read where they are through the mount of ../docs at assets/repo-docs. The files
+have no front matter: each must start with its "# " heading, which becomes the
+page's title and is left out of the page's body.
+*/ -}}
+{{- range hugo.Data.docs.pages }}
+  {{- $source := .source }}
+  {{- $file := printf "repo-docs/%s" (strings.TrimPrefix "docs/" $source) }}
+  {{- $res := resources.Get $file }}
+  {{- if not $res }}
+    {{- errorf "data/docs.toml: %s is not mounted at assets/%s" $source $file }}
+  {{- end }}
+  {{- $raw := $res.Content }}
+  {{- $heading := findRESubmatch `\A# ([^\n]+)\n` $raw 1 }}
+  {{- if not $heading }}
+    {{- errorf "%s: the file must start with its # heading" $source }}
+  {{- end }}
+  {{- $.AddPage (dict
+    "path" .path
+    "title" (index $heading 0 1)
+    "linkTitle" .linkTitle
+    "weight" .weight
+    "params" (dict "source" $source)
+    "content" (dict
+      "mediaType" "text/markdown"
+      "value" (strings.TrimPrefix (index $heading 0 0) $raw)
+    )
+  ) }}
+{{- end }}

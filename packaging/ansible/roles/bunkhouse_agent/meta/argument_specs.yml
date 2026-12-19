@@ -1,0 +1,70 @@
+argument_specs:
+  main:
+    short_description: Install the Bunkhouse agent and enroll the machine, or remove it.
+    description:
+      - Installs the bunkhouse package from a release, after checking SHA256SUMS against
+        Bunkhouse's release key and the package against SHA256SUMS, as install-machine.sh does.
+      - Runs bunkhoused enroll with the anchor, the bundle and the tags, and prints the
+        machine's entry for bunkhouse machine accept.
+      - Does nothing when the machine is enrolled with the same values. Refuses to change
+        its kind, tags, name, anchor or bundle in place.
+      - With bunkhouse_state absent, removes the package, which unenrolls the machine.
+      - Needs root on the machine (become), and Debian, Ubuntu or the RHEL family.
+    options:
+      bunkhouse_state:
+        type: str
+        choices: [present, absent]
+        default: present
+        description: present enrolls the machine; absent removes the package and unenrolls it.
+      bunkhouse_release_url:
+        type: str
+        default: ""
+        description: An http(s) address of a release's files, which the machine downloads.
+      bunkhouse_release_dir:
+        type: str
+        default: ""
+        description: A directory on the controller holding a release's files.
+      bunkhouse_allowed_signers:
+        type: str
+        description: The release key, as lines of ssh-keygen's allowed signers file.
+      bunkhouse_version:
+        type: str
+        default: ""
+        description: The version to install, such as 1.0.0. Empty installs only a missing package.
+      bunkhouse_anchor:
+        type: str
+        default: ""
+        description: The organisation's anchor, bha1:...
+      bunkhouse_bundle:
+        type: str
+        default: ""
+        description: Where the bundle is, as bunkhoused enroll -bundle takes it.
+      bunkhouse_tags:
+        type: list
+        elements: str
+        default: []
+        description: The machine's tags, with or without tag:.
+      bunkhouse_kind:
+        type: str
+        default: ""
+        description: The tags' kind, protected or delegated.
+      bunkhouse_name:
+        type: str
+        default: ""
+        description: The machine's name in machines/enrolled.yaml. Empty means its host name.
+      bunkhouse_enroll_wait:
+        type: str
+        default: "0"
+        description: How long enroll waits for a bundle that lists the machine, such as 0 or 10m.
+      bunkhouse_retag:
+        type: bool
+        default: false
+        description: Record new tags of the same kind, once they are signed in machines/enrolled.yaml.
+      bunkhouse_purge:
+        type: bool
+        default: false
+        description: With absent, also remove /var/lib/bunkhouse and /etc/bunkhouse. Never homes.
+      bunkhouse_record:
+        type: str
+        default: /etc/ansible/facts.d/bunkhouse.fact
+        description: Where the role records what it enrolled the machine with.

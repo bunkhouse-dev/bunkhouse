@@ -1,0 +1,24 @@
+#!/bin/sh
+# Installing the package puts the programs where C4 names them and changes
+# nothing about logins: no line in nsswitch.conf, no sshd drop-in, no sudo
+# rule, and the agent's service is neither enabled nor started. bunkhoused
+# enroll does all of that.
+#
+# On an upgrade of an enrolled host the running agent is restarted, so that
+# the agent, the key lookup and the lookup module are of one version (C4,
+# "Versions": the agent writes its files again in the new form as the first
+# thing it does when it starts).
+set -e
+
+case "$1" in
+configure)
+	if [ -d /run/systemd/system ]; then
+		systemctl daemon-reload || true
+		if systemctl is-active --quiet bunkhoused.service; then
+			systemctl restart bunkhoused.service
+		fi
+	fi
+	;;
+esac
+
+exit 0

@@ -1,0 +1,9 @@
+# The table and the keys files, which confined domains read
+# (bunkhouse.te).
+/var/lib/bunkhouse/nss(/.*)?	gen_context(system_u:object_r:bunkhouse_table_t,s0)
+/var/lib/bunkhouse/keys(/.*)?	gen_context(system_u:object_r:bunkhouse_keys_t,s0)
+
+# The homes of admin accounts are homes, labelled as homes under /home are,
+# so that sshd and the login programs treat them alike.
+/var/lib/bunkhouse/admin-homes/[^/]+	-d	gen_context(system_u:object_r:user_home_dir_t,s0)
+/var/lib/bunkhouse/admin-homes/[^/]+/.+	gen_context(system_u:object_r:user_home_t,s0)

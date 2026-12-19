@@ -1,0 +1,7 @@
+/* Only the module's entry points are visible outside the library. */
+{
+	global:
+		_nss_bunkhouse_*;
+	local:
+		*;
+};

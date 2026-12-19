@@ -1,0 +1,22 @@
+# %preun: the .deb's prerm. Removing the package ($1 is 0; an upgrade runs
+# this with 1) puts the host back as it was before it was enrolled, with
+# bunkhoused unenroll, which leaves the homes of managed accounts in place
+# and selects the authselect profile the host had before.
+#
+# If unenrolling fails, the removal stops here and the package stays
+# installed: removing the programs from under an enrolled host would leave
+# sshd and the C library pointing at programs that are gone.
+enrolled() {
+	[ -e /etc/bunkhouse ] || [ -e /var/lib/bunkhouse/agent ] ||
+		[ -e /etc/ssh/sshd_config.d/00-bunkhouse.conf ] ||
+		grep -Eq '^(passwd|group):.*[[:space:]]bunkhouse([[:space:]]|$)' /etc/nsswitch.conf 2>/dev/null
+}
+
+if [ "$1" -eq 0 ] && enrolled; then
+	if ! /usr/sbin/bunkhoused unenroll; then
+		echo "bunkhouse: unenrolling this host failed, so the package stays installed." >&2
+		echo "bunkhouse: fix what bunkhoused unenroll says above, then remove the package again." >&2
+		exit 1
+	fi
+fi
+exit 0

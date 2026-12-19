@@ -1,0 +1,6 @@
+{{- /* The URL of the page at path, such as "/docs/guides/secrets". The build fails if there is no such page. */ -}}
+{{- $p := site.GetPage . }}
+{{- if not $p }}
+  {{- errorf "no page %q" . }}
+{{- end }}
+{{- return $p.RelPermalink }}

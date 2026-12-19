@@ -1,0 +1,9 @@
+schema: 1
+kind: delegated
+login: [group:engineering]
+sudo: [group:engineering, user:sarah]
+local_groups:
+  docker: [user:priya]
+shared_folders:
+  - path: /srv/eng
+    group: group:engineering
