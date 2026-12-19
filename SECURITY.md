@@ -18,7 +18,7 @@ you'd rather we didn't.
 
 What Bunkhouse protects against, and every known limit, is in
 [docs/contracts/security-model.md](docs/contracts/security-model.md). A way around one
-of those promises is a vulnerability; a limit already written there is not.
+of those protections is a vulnerability; a limit already written there is not.
 
 ## Supported versions
 

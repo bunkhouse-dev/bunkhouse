@@ -156,7 +156,7 @@ func TestString(t *testing.T) {
 	}
 }
 
-// FuzzPath checks what Path promises for any input: a path is either refused,
+// FuzzPath checks what Path ensures for any input: a path is either refused,
 // or it is absolute with no ".." component and the result is its components,
 // in order, under the root. A plain `go test` runs the seeds below.
 func FuzzPath(f *testing.F) {

@@ -42,7 +42,7 @@ machine picks it up within a few minutes. The
   `bunkhouse-authorized-keys`, all in Go.
 - `native/nss/` holds the small C module that lets the machine look up your team's
   accounts.
-- `docs/contracts/` holds the exact promises and file formats. Start with
+- `docs/contracts/` holds the exact rules and file formats. Start with
   [security-model.md](docs/contracts/security-model.md), which also lists every known
   limit.
 - `models/` holds runnable models that check the signing and approval rules.

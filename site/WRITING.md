@@ -48,7 +48,7 @@ code, and don't drop a caveat that protects someone: who can read or reach somet
 root and sudo, signing, rotation, revocation, removal, secrets written to disk, what
 stays behind on uninstall. A detail you cut must stay findable on another page, in the
 command help or in a "Details" section. The contracts in `docs/contracts/` hold the
-full promises; the docs explain.
+full rules; the docs explain.
 
 ## Mechanics
 

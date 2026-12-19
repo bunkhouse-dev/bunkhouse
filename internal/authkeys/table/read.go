@@ -27,7 +27,7 @@ type Table struct {
 // It makes the checks of "What a reader checks", 2 to 5, in order: the
 // caller has made check 1 when it opened the file (rootfile.Read). Then it
 // reads every record, with the checks "at each use", and requires what
-// "What the writer guarantees" and the sorting rules promise: in the end,
+// "What the writer guarantees" and the sorting rules say: in the end,
 // that Write gives these bytes again from what they hold. A file that a
 // writer bug or a damaged disk has made disagree with itself is refused
 // whole, rather than answering some lookups and not others.

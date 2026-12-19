@@ -2,7 +2,7 @@
 """Model 2: authority. Who can make an admin account work on a protected host.
 
 Checks docs/contracts/C2-signed-envelopes.md, and the parts of
-docs/contracts/C1-policy-repo.md it leans on, against their own promises, by exhaustive
+docs/contracts/C1-policy-repo.md it leans on, against their own rules, by exhaustive
 search over small worlds. The default reading is the fourth drafts (the third drafts
 with sections D3, D5, D6 and D14 of the fourth-draft brief applied) plus one candidate
 rule: machines check the snapshot chain themselves. The fourth drafts as they stood are
@@ -1290,7 +1290,7 @@ D6 = (
     'had not yet seen, does lift it. So does one signed on a branch that never reached main."'
 )
 BUILD_FORM = (
-    'new: the promise says "only while main\'s snapshot has not changed since that one was signed", and the '
+    'new: the rule says "only while main\'s snapshot has not changed since that one was signed", and the '
     'check (brief D14) says "At a build ... following `prev` from the snapshot being built reaches the '
     'published snapshot". A change that is merged and not yet built is not in that comparison.'
 )
@@ -1348,7 +1348,7 @@ def plan(quick: bool) -> list:
                 continue  # --quick keeps two small worlds for the three in one hand
             rules_run(label, name, attacker)
     # Another reading of merge rights: the checks on a proposed change cannot be skipped.
-    # Then the promise holds as it is worded: MAIN_MOVED, BUILT_AFTER_MERGE and TOOLS_LIVE
+    # Then the rule holds as it is worded: MAIN_MOVED, BUILT_AFTER_MERGE and TOOLS_LIVE
     # are among the rules.
     for name in ("hold", "content", "branches", "keys", "stale-tools"):
         rules_run("a2 checks kept,", name, 2, gate=True)
