@@ -361,8 +361,9 @@ func treeFiles(p *plan, host policyhost.Host) map[string][]byte {
 const gitAttributes = "# Written by bunkhouse init. Git keeps every file's bytes as they are, on\n# every system: no line-ending conversion (C1, Conventions).\n* -text\n"
 
 // starterSync is the sync.yaml init writes: the provider, and only the
-// groups whose names start bunkhouse-, so that no group is mirrored until
-// someone names it so or widens the pattern in a pull request.
+// groups whose names start bh-, so that no group is mirrored until someone
+// names it so or widens the pattern in a pull request. The prefix is not
+// bunkhouse-, which C1/C2 reserve for Bunkhouse's own groups.
 func starterSync(p *plan) []byte {
 	var b strings.Builder
 	b.WriteString("# Written by bunkhouse init. The sync job mirrors people and the groups\n# include matches from the identity provider (C1, \"sync.yaml\").\nschema: 1\n")
@@ -372,7 +373,7 @@ func starterSync(p *plan) []byte {
 	case "microsoft":
 		fmt.Fprintf(&b, "provider: microsoft\ntenant: %q\n", p.tenant)
 	}
-	b.WriteString("groups:\n  include:\n    - \"bunkhouse-*\"\n# Stop and ask for confirmation when a run would remove more people than this.\nmax_removals_per_run: 5\n")
+	b.WriteString("groups:\n  include:\n    - \"bh-*\"\n# Stop and ask for confirmation when a run would remove more people than this.\nmax_removals_per_run: 5\n")
 	return []byte(b.String())
 }
 

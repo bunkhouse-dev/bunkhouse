@@ -12,8 +12,9 @@
 //   - email is "mail, or userPrincipalName when mail is empty";
 //   - name is displayName, and givenName and familyName are givenName and
 //     surname, "" when Graph has none;
-//   - a group's name at the identity provider is "its mailNickname, since a
-//     security group may have no address", and its idp_email is "the
+//   - a group's name at the identity provider is "its mailNickname when it
+//     has mail, else its displayName", since Entra gives security groups
+//     created in the portal a random mailNickname; its idp_email is "the
 //     group's mail; absent when it has none";
 //   - members are "the members that are users", direct members only.
 //
@@ -141,6 +142,7 @@ type graphGroup struct {
 	ID           string  `json:"id"`
 	Mail         *string `json:"mail"`
 	MailNickname *string `json:"mailNickname"`
+	DisplayName  *string `json:"displayName"`
 }
 
 type graphMember struct {
@@ -192,7 +194,16 @@ func (d *Directory) Groups(ctx context.Context) ([]idp.Group, error) {
 		if g.ID == "" {
 			return errors.New("the groups from Graph include one without an id")
 		}
-		out = append(out, idp.Group{ID: g.ID, Name: str(g.MailNickname), Email: str(g.Mail)})
+		mail := str(g.Mail)
+		name := str(g.DisplayName)
+		if mail != "" {
+			if nick := str(g.MailNickname); nick != "" {
+				name = nick
+			}
+		} else if name == "" {
+			name = str(g.MailNickname)
+		}
+		out = append(out, idp.Group{ID: g.ID, Name: name, Email: mail})
 		return nil
 	})
 	return out, err

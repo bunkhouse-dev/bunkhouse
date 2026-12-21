@@ -287,13 +287,14 @@ func (w *WorkloadIdentity) Token(ctx context.Context) (string, error) {
 }
 
 func (w *WorkloadIdentity) fetch(ctx context.Context, now time.Time) (string, time.Duration, error) {
-	if w.Provider == "" || w.ServiceAccount == "" || w.Subject == "" || w.IDToken == nil {
+	provider := normalizeProvider(w.Provider)
+	if provider == "" || w.ServiceAccount == "" || w.Subject == "" || w.IDToken == nil {
 		return "", 0, errors.New("workload identity needs the provider, the service account, the admin it acts as and an OIDC token")
 	}
 	stsURL, iamURL, tokenURL := or(w.STSURL, DefaultSTSURL), strings.TrimSuffix(or(w.IAMURL, DefaultIAMURL), "/"), or(w.TokenURL, DefaultTokenURL)
 
 	// 1. The job's own OIDC token, made for the provider.
-	oidc, err := w.IDToken(ctx, "https://iam.googleapis.com/"+w.Provider)
+	oidc, err := w.IDToken(ctx, "https://iam.googleapis.com/"+provider)
 	if err != nil {
 		return "", 0, err
 	}
@@ -301,7 +302,7 @@ func (w *WorkloadIdentity) fetch(ctx context.Context, now time.Time) (string, ti
 	// 2. A federated token from the Security Token Service.
 	exchange, err := json.Marshal(map[string]string{
 		"grantType":          "urn:ietf:params:oauth:grant-type:token-exchange",
-		"audience":           "//iam.googleapis.com/" + w.Provider,
+		"audience":           "//iam.googleapis.com/" + provider,
 		"scope":              "https://www.googleapis.com/auth/cloud-platform",
 		"requestedTokenType": "urn:ietf:params:oauth:token-type:access_token",
 		"subjectToken":       oidc,
@@ -353,6 +354,13 @@ func (w *WorkloadIdentity) fetch(ctx context.Context, now time.Time) (string, ti
 
 	// 4. The Directory access token.
 	return exchangeAssertion(ctx, w.HTTP, tokenURL, signed.SignedJwt)
+}
+
+func normalizeProvider(p string) string {
+	p = strings.TrimSpace(p)
+	p = strings.TrimPrefix(p, "https://iam.googleapis.com/")
+	p = strings.TrimPrefix(p, "//iam.googleapis.com/")
+	return strings.TrimPrefix(p, "/")
 }
 
 func or(s, def string) string {

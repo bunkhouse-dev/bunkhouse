@@ -34,8 +34,9 @@ func tenantFake() *fakegraph.Server {
 		},
 		Groups: []fakegraph.Group{
 			{ID: "grp1", Mail: "ml-research@example.com", MailNickname: "ML-Research", DisplayName: "ML research"},
-			{ID: "grp2", MailNickname: "ops-admins", DisplayName: "Ops (security group)"},
+			{ID: "grp2", MailNickname: "ba460c47-1", DisplayName: "bunkhouse-ops"},
 			{ID: "grp3", Mail: "all@example.com", MailNickname: "all", DisplayName: "All"},
+			{ID: "grp4", MailNickname: "legacy-sec"},
 		},
 		Members: map[string][]fakegraph.Member{
 			"grp1": {
@@ -96,8 +97,9 @@ func TestGroupsAndMembers(t *testing.T) {
 	}
 	want := []idp.Group{
 		{ID: "grp1", Name: "ML-Research", Email: "ml-research@example.com"},
-		{ID: "grp2", Name: "ops-admins"}, // a security group with no mail
+		{ID: "grp2", Name: "bunkhouse-ops"}, // a security group with no mail uses displayName
 		{ID: "grp3", Name: "all", Email: "all@example.com"},
+		{ID: "grp4", Name: "legacy-sec"}, // fallback when displayName is empty
 	}
 	if !slices.Equal(groups, want) {
 		t.Errorf("Groups: %+v", groups)

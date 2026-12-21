@@ -674,7 +674,7 @@ Directory API for `google`, Microsoft Graph v1.0 for `microsoft`.
 | `name` | `name.fullName` | `displayName` |
 | `givenName`, `familyName` for `usernames.go` | `name.givenName`, `name.familyName` | `givenName`, `surname` |
 | A group's `idp_id` | the group's `id` | the group's `id` (the object ID) |
-| A group's name at the identity provider | the local part of its `email` | its `mailNickname`, since a security group may have no address |
+| A group's name at the identity provider | the local part of its `email` | its `mailNickname` when it has `mail`, else its `displayName` (since portal-created security groups get a random `mailNickname`) |
 | `idp_email` | the group's `email` | the group's `mail`; absent when it has none |
 | Members | the members of type `USER` | the members that are users |
 

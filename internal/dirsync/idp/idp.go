@@ -50,8 +50,9 @@ type Group struct {
 	ID string
 
 	// Name is the group's name at the identity provider: the local part of
-	// Google's email, Entra's mailNickname, as the provider has it. The
-	// sync job lowers its ASCII letters.
+	// Google's email, or Entra's mailNickname when it has mail and its
+	// displayName otherwise, as the provider has it. The sync job lowers
+	// its ASCII letters.
 	Name string
 
 	// Email is the group's address, or "" when it has none.

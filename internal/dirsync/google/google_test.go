@@ -223,6 +223,26 @@ func TestWorkloadIdentity(t *testing.T) {
 		t.Errorf("audiences %v, %d token requests", audiences, f.TokenRequests)
 	}
 
+	// Leading //iam.googleapis.com/ or https://iam.googleapis.com/ prefixes
+	// on Provider are stripped rather than doubled.
+	for _, raw := range []string{"//iam.googleapis.com/" + f.Provider, "https://iam.googleapis.com/" + f.Provider} {
+		var gotAud string
+		wp := &google.WorkloadIdentity{
+			Provider: raw, ServiceAccount: f.ServiceAccount, Subject: f.Subject,
+			IDToken: func(_ context.Context, aud string) (string, error) {
+				gotAud = aud
+				return f.OIDCToken, nil
+			},
+			STSURL: w.STSURL, IAMURL: w.IAMURL, TokenURL: w.TokenURL, HTTP: w.HTTP,
+		}
+		if _, err := wp.Token(ctx); err != nil {
+			t.Errorf("Provider %q: %v", raw, err)
+		}
+		if gotAud != "https://iam.googleapis.com/"+f.Provider {
+			t.Errorf("Provider %q: audience %q", raw, gotAud)
+		}
+	}
+
 	// An OIDC token the STS does not accept.
 	w2 := google.WorkloadIdentity{Provider: w.Provider, ServiceAccount: w.ServiceAccount, Subject: w.Subject,
 		IDToken: func(context.Context, string) (string, error) { return "forged", nil },

@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"bunkhouse.io/internal/names"
 	"bunkhouse.io/internal/policy/check"
 	"bunkhouse.io/internal/policy/load"
 	"bunkhouse.io/internal/policy/source/dirsource"
@@ -35,8 +36,11 @@ func TestDirectory(t *testing.T) {
 				t.Errorf("output:\n%s", r.stdout)
 			}
 			syncYAML, _ := os.ReadFile(filepath.Join(dir, "sync.yaml"))
-			if !strings.Contains(string(syncYAML), c.want) || !strings.Contains(string(syncYAML), "\"bunkhouse-*\"") {
+			if !strings.Contains(string(syncYAML), c.want) || !strings.Contains(string(syncYAML), "\"bh-*\"") {
 				t.Errorf("sync.yaml:\n%s", syncYAML)
+			}
+			if err := names.Group("bh-dev"); err != nil {
+				t.Errorf("starter include pattern must allow valid group names: %v", err)
 			}
 			if got, _ := os.ReadFile(filepath.Join(dir, "usernames.go")); string(got) != string(usernames.Starter) {
 				t.Error("usernames.go is not the starter rule")

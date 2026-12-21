@@ -1536,7 +1536,7 @@ Bunkhouse does not clean up outside Linux. When a person leaves, also:
 Google Workspace, or Microsoft Entra ID. With a directory it writes:
 
 - `sync.yaml`, which names the provider and your Google domain or Entra tenant. It
-  mirrors only groups whose names start with `bunkhouse-`. Widen `groups.include` in
+  mirrors only groups whose names start with `bh-`. Widen `groups.include` in
   a pull request when you want more.
 - `usernames.go`, the rule that turns a new person into a username.
 - `.github/workflows/bunkhouse-sync.yml`, the job that runs it, every hour and by
@@ -1716,8 +1716,9 @@ Administrator.
 5. Run the workflow **Bunkhouse sync** by hand and read its log.
 
 Entra guests, whose `userType` is `Guest`, are left out. A person's email is their
-`mail`, or their user principal name when they have none. A group's name is its
-`mailNickname`, lowercased. Only direct members count: a group inside a group adds
+`mail`, or their user principal name when they have none. A mail-enabled group's name
+is its `mailNickname`, and a security group's name (with no email address) is its
+`displayName`, both lowercased. Only direct members count: a group inside a group adds
 nobody. A disabled account is removed, and a deleted one too.
 
 ### When things change at the directory

@@ -21,7 +21,7 @@ bunkhouse init --directory microsoft \
 
 `init` adds `sync.yaml`, which names the directory, `usernames.go`, the rule for new
 usernames, and the hourly **Bunkhouse sync** workflow. Only groups named
-`bunkhouse-*` are mirrored. Widen `groups.include` in `sync.yaml` for more.
+`bh-*` are mirrored. Widen `groups.include` in `sync.yaml` for more.
 
 Next, give the job read-only access to your directory (below) and run
 **Bunkhouse sync** by hand from the **Actions** tab. To look first, run
@@ -80,7 +80,9 @@ You need a super admin and a Google Cloud project.
    Set the repo variable `BUNKHOUSE_GOOGLE_SUBJECT` to their email, under **Settings >
    Secrets and variables > Actions**.
 4. Give the job a credential. Workload identity federation is best, with no key to
-   leak. Set up a pool with a GitHub OIDC provider limited to your policy repo, set the variables `BUNKHOUSE_GOOGLE_WORKLOAD_PROVIDER` and
+   leak. Enable the **IAM Service Account Credentials API** and the **Security Token
+   Service API**, set up a pool with a GitHub OIDC provider limited to your policy repo,
+   set the variables `BUNKHOUSE_GOOGLE_WORKLOAD_PROVIDER` and
    `BUNKHOUSE_GOOGLE_SERVICE_ACCOUNT`, and give the repo **Service Account Token
    Creator** on the service account.
 
@@ -109,7 +111,8 @@ You need an admin who can grant tenant-wide consent.
    secrets expire, so put the date in a calendar.
 
 Guests are left out, only direct members count, and a group's name is its mail
-nickname in lowercase.
+nickname when it has an email address or its display name for a security group,
+lowercased.
 
 ## When things change in the directory
 
