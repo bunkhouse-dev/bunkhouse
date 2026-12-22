@@ -146,20 +146,77 @@ func (s source) Fetch(_ context.Context, name string, max int64) ([]byte, error)
 
 func (s source) String() string { return "test" }
 
+// versioned is a release whose SHA256SUMS, signed by k, lists VERSION
+// with version and one package.
+func versioned(t *testing.T, k *sshsigtest.SoftKey, version string) source {
+	deb, v := []byte("a package"), []byte(version+"\n")
+	sums := []byte(sumLine("VERSION", v) + sumLine("bunkhouse-amd64.deb", deb))
+	return source{release.Sums: sums, release.Sig: Armor(k.Sign(t, sums, sshsigtest.Good(release.Namespace))),
+		release.VersionFile: v, "bunkhouse-amd64.deb": deb}
+}
+
 func TestFetch(t *testing.T) {
 	k := sshsigtest.NewSoftKey(t, "ssh-ed25519", "")
 	signers, _ := release.Signers([]byte(signerLine(k)))
-	sums, sig, deb := files(t, k)
-	src := source{release.Sums: sums, release.Sig: sig, "bunkhouse-amd64.deb": deb}
-	if data, _, err := release.Fetch(context.Background(), src, signers, "bunkhouse-amd64.deb", release.MaxPackage); err != nil || string(data) != string(deb) {
-		t.Fatalf("Fetch: %q, %v", data, err)
+	fetch := func(src source) ([]byte, string, error) {
+		data, _, version, err := release.Fetch(context.Background(), src, signers, "bunkhouse-amd64.deb", release.MaxPackage)
+		return data, version, err
+	}
+	src := versioned(t, k, "1.2.3-rc.1")
+	if data, version, err := fetch(src); err != nil || string(data) != "a package" || version != "1.2.3-rc.1" {
+		t.Fatalf("Fetch: %q, %q, %v", data, version, err)
 	}
 	src["bunkhouse-amd64.deb"] = []byte("tampered")
-	if _, _, err := release.Fetch(context.Background(), src, signers, "bunkhouse-amd64.deb", release.MaxPackage); err == nil {
+	if _, _, err := fetch(src); err == nil {
 		t.Fatal("Fetch took a tampered package")
 	}
+
+	src = versioned(t, k, "1.2.3")
+	src[release.VersionFile] = []byte("9.9.9\n")
+	if _, _, err := fetch(src); err == nil || !strings.Contains(err.Error(), "VERSION is not the file SHA256SUMS lists") {
+		t.Fatalf("Fetch took a VERSION that SHA256SUMS does not list: %v", err)
+	}
+	src = versioned(t, k, "v1.2")
+	if _, _, err := fetch(src); err == nil || !strings.Contains(err.Error(), "not a version like 1.2.3") {
+		t.Fatalf("Fetch took a VERSION that is not a version: %v", err)
+	}
+
+	// A release from before VERSION, or without a signature, is refused.
+	sums, sig, deb := files(t, k)
+	if _, _, err := fetch(source{release.Sums: sums, release.Sig: sig, "bunkhouse-amd64.deb": deb}); err == nil {
+		t.Fatal("Fetch took a release without VERSION")
+	}
+	src = versioned(t, k, "1.2.3")
 	delete(src, release.Sig)
-	if _, _, err := release.Fetch(context.Background(), src, signers, "bunkhouse-amd64.deb", release.MaxPackage); err == nil {
+	if _, _, err := fetch(src); err == nil {
 		t.Fatal("Fetch took a release without a signature")
+	}
+}
+
+func TestOlder(t *testing.T) {
+	for _, tt := range []struct {
+		a, b  string
+		older bool
+	}{
+		{"1.2.3", "1.2.4", true},
+		{"1.2.4", "1.2.3", false},
+		{"1.2.3", "1.2.3", false},
+		{"v1.9.0", "1.10.0", true},
+		{"1.10.0", "2.0.0", true},
+		{"1.2.3-rc.1", "1.2.3", true},
+		{"1.2.3", "1.2.3-rc.1", false},
+		{"1.2.3-rc.2", "1.2.3-rc.10", true},
+		{"1.2.3-rc.1", "1.2.3-rc.1.1", true},
+		{"1.2.3-1", "1.2.3-alpha", true},
+		{"1.2.3-beta", "1.2.3-alpha", false},
+	} {
+		if got, err := release.Older(tt.a, tt.b); err != nil || got != tt.older {
+			t.Errorf("Older(%q, %q) = %v, %v", tt.a, tt.b, got, err)
+		}
+	}
+	for _, bad := range []string{"", "1.2", "1.2.3.4", "1.02.3", "1.2.x", "1.2.3-", "1.2.3-rc..1", "1.2.3-rc_1"} {
+		if _, err := release.Older(bad, "1.2.3"); err == nil {
+			t.Errorf("Older took %q", bad)
+		}
 	}
 }
