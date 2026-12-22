@@ -117,6 +117,9 @@ func (s *state) nameFree(name string) error {
 	if err := names.Username(name); err != nil {
 		return err
 	}
+	if load.WindowsDevice(name) {
+		return fmt.Errorf("%s is a name Windows keeps for a device, so its key file people/keys/%s.pub could not be checked out there; choose another username", name, name)
+	}
 	for _, p := range s.p.People {
 		if p.Username == name {
 			return fmt.Errorf("%s is a person already (status %s)", name, p.Status)

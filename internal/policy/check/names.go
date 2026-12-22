@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"bunkhouse.io/internal/names"
+	"bunkhouse.io/internal/policy/load"
 )
 
 // The patterns of C1, "Names", the refused local groups and the reserved
@@ -69,13 +70,16 @@ var addons = []string{"postgres-roles", "mysql-roles"}
 
 // UsernameProblem says why name cannot be a new username by the rules that
 // need no other name: its pattern, the -admin ending, the reserved names,
-// and "The derived name must be free". It returns "" for a usable name.
+// the names Windows keeps for devices, and "The derived name must be free".
+// It returns "" for a usable name.
 func UsernameProblem(name string) string {
 	switch {
 	case names.Username(name) != nil:
 		return "does not match ^[a-z][a-z0-9_-]{0,25}$ or ends in -admin"
 	case reserved(name):
 		return "is reserved"
+	case load.WindowsDevice(name):
+		return "is a name Windows keeps for a device, so its key file could not be checked out there"
 	}
 	if why := derivedNameTaken(name); why != "" {
 		return "has the admin account name " + name + adminSuffix + ", which " + why
