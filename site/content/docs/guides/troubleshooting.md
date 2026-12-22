@@ -90,6 +90,27 @@ After you change a secret's readers or tags, machines refuse it until
 - "Read-only file system" means you created `/data`, `/srv`, `/scratch`, `/shared` or
   `/mnt` after the agent started. Run `sudo systemctl restart bunkhoused`.
 
+## GitHub changed its SSH host keys
+
+Machines that fetch from GitHub accept only the host keys their Bunkhouse release
+pins. If GitHub replaces one, as it did in March 2023, fetches fail with "host key"
+in the journal until each machine runs a release that pins the new key. To keep
+machines fetching until then, add the new key, as GitHub publishes it, to
+`/etc/bunkhouse/agent.json` and restart the agent:
+
+```json
+"github_host_keys": ["ssh-ed25519 AAAAC3Nza..."]
+```
+
+```sh
+sudo systemctl restart bunkhoused
+```
+
+Check the key against GitHub's published fingerprints first. The bundle is signed
+anyway, so a wrong key can't change who has access, but it would let that server
+see which bundle the machine asks for. The build job checks GitHub's keys the same
+way, so it needs the new release as well.
+
 ## The machine's clock
 
 Bunkhouse trusts signed files for a limited time, by the machine's clock. A clock

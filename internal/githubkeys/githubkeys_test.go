@@ -1,6 +1,8 @@
 package githubkeys
 
 import (
+	"crypto/rand"
+	"crypto/rsa"
 	"strings"
 	"testing"
 
@@ -49,5 +51,42 @@ func TestKnownHosts(t *testing.T) {
 	}
 	if seen["github.com"] != 3 || seen["[ssh.github.com]:443"] != 3 || len(seen) != 2 {
 		t.Errorf("hosts %v", seen)
+	}
+}
+
+func TestParseExtra(t *testing.T) {
+	if keys, err := ParseExtra(nil); err != nil || len(keys) != 0 {
+		t.Errorf("none: %v %v", keys, err)
+	}
+	keys, err := ParseExtra(lines)
+	if err != nil || len(keys) != len(lines) {
+		t.Fatalf("GitHub's own: %d %v", len(keys), err)
+	}
+	small, err := rsa.GenerateKey(rand.Reader, 1024)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pub, err := ssh.NewPublicKey(&small.PublicKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	many := make([]string, MaxExtra+1)
+	for i := range many {
+		many[i] = lines[0]
+	}
+	for _, bad := range [][]string{
+		{lines[0] + " github.com"},
+		{"github.com " + lines[0]},
+		{" " + lines[0]},
+		{strings.Replace(lines[0], " ", "  ", 1)},
+		{strings.Replace(lines[0], "ssh-ed25519", "ssh-rsa", 1)},
+		{"ssh-ed25519 AAAA"},
+		{"ssh-dss AAAAB3NzaC1kc3M="},
+		{strings.TrimSpace(string(ssh.MarshalAuthorizedKey(pub)))},
+		many,
+	} {
+		if _, err := ParseExtra(bad); err == nil {
+			t.Errorf("accepted %q", bad)
+		}
 	}
 }
