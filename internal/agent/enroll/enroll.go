@@ -353,6 +353,9 @@ func (e *Enroller) check(o Options) (*plan, error) {
 			return nil, err
 		}
 	}
+	if err := e.checkDirectory(); err != nil {
+		return nil, err
+	}
 	if o.Kind == verify.Protected {
 		if err := e.checkTailscaleSSH(); err != nil {
 			return nil, err
@@ -474,6 +477,23 @@ func (e *Enroller) checkTailscaleSSH() error {
 		return errors.New("the SSH server of Tailscale is on, and a protected host enrolls only with it off (C3, Host safety conditions, condition 8): it logs in to accounts by Tailscale's rules, with no security key. Run tailscale set --ssh=false, then enroll again. Tailscale itself can stay")
 	}
 	return nil
+}
+
+// checkDirectory refuses a host that takes accounts from a directory. C3,
+// condition 7: the sshd drop-in excepts only "the accounts in the host's
+// local files" and holds every other name to the key lookup, so each
+// account from sssd, LDAP, winbind or a cloud login service would lose its
+// SSH logins the moment the drop-in is installed.
+func (e *Enroller) checkDirectory() error {
+	sources, err := sshdrop.DirectorySources(e.Host)
+	if err != nil {
+		return fmt.Errorf("cannot tell where this host's accounts come from: %w", err)
+	}
+	if len(sources) == 0 {
+		return nil
+	}
+	return fmt.Errorf("this host takes accounts from a directory: the passwd line of %s lists %s. Bunkhouse lets only the host's local accounts and the accounts it manages log in over SSH (C3, Host safety conditions, condition 7), so every account from the directory would be locked out. Enroll a host whose accounts are in its local files, or take the directory off it first",
+		sshdrop.NsswitchPath, strings.Join(sources, " and "))
 }
 
 // The ranges a local sub-ID range must stay out of. C3, condition 1: "No
