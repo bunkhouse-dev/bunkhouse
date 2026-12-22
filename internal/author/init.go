@@ -549,7 +549,16 @@ func (g *genesis) run(ctx context.Context) (*signing.Anchor, error) {
 			return nil, fmt.Errorf("writing the files: %v", err)
 		}
 		if err := g.d.finisher.Finish(ctx, env, g.dir, written, "start the organisation "+r.OrgID); err != nil {
-			return nil, err
+			if g.extra == nil {
+				return nil, err
+			}
+			// A new organisation that could not be committed: no anchor
+			// is configured and nothing else holds it, so its files go,
+			// and init can start it again once the cause is fixed.
+			for _, name := range written {
+				os.Remove(filepath.Join(g.dir, filepath.FromSlash(name)))
+			}
+			return nil, fmt.Errorf("%w. Nothing was started, and the files it would have started are removed: fix that, then run init again", err)
 		}
 	} else {
 		fmt.Fprintf(env.Stdout, "You have signed the first record and snapshot already.\n")
