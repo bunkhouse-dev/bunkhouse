@@ -6,7 +6,8 @@ weight: 10
 ---
 
 You start with your own account on an ordinary dev machine, where the team gets
-accounts and sudo. Then you add a teammate. Production comes last.
+accounts and sudo. Then you add a teammate. Production comes last. New words are in
+the [Glossary](/docs/glossary/).
 
 ## Before you start
 
@@ -74,13 +75,13 @@ tag:dev, delegated
   …
 ```
 
-Change who logs in or has sudo with `bunkhouse tag set dev`. Each tag is delegated,
-like this one, or protected, and you can't change that later. A machine keeps its kind
-for life too, so moving it means taking it out of the policy, reinstalling and
-enrolling again. Delegated suits dev boxes and sandboxes. For anything else, read
-[Delegated and protected machines](/docs/concepts/delegated-and-protected/) first.
+`dev` is delegated, so whoever can merge to the policy repo decides who has sudo
+there. Change who logs in or has sudo with `bunkhouse tag set dev`.
 
 ## 4. Add a machine
+
+Use a dev box here, not production. A machine keeps its kind for life, and production
+wants a protected tag ([Moving to production](#moving-to-production)).
 
 A machine enrolls from the published policy, so wait until `bunkhouse status` says
 the build job has run once. Then `machine add` installs Bunkhouse over SSH, enrolls the
@@ -173,6 +174,10 @@ Mark a kind of machine `protected` when root on it should take an admin's own ke
 on production or a shared box with data not everyone should see. Nobody's everyday
 account has sudo there. Admins log in to a separate admin account, and changes that
 grant power need an admin's signature.
+
+Decide before you enroll. A tag's kind never changes, and switching a machine means
+taking it out, reinstalling it and enrolling it again. If you're not sure, pick
+protected.
 
 Before you put Bunkhouse on production, read
 [Delegated and protected machines](/docs/concepts/delegated-and-protected/),
