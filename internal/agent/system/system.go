@@ -105,8 +105,10 @@ type System interface {
 	Getent(db, service string, keys ...string) ([]string, error)
 
 	// CreateHome creates the directory home from SkelDir, owned by uid
-	// and gid, unless something is at that path already. It reports
-	// whether it created it.
+	// and gid, and reports whether it created it. A directory owned by uid
+	// at that path already is the home, and is left as it is. Anything
+	// else there is left as it is too, and is an error that wraps
+	// ErrNotHome.
 	CreateHome(home string, uid, gid uint32) (bool, error)
 
 	// CreateAdminHome creates the home of an admin account, a directory
@@ -628,14 +630,22 @@ func (h Host) Getent(db, service string, keys ...string) ([]string, error) {
 // it is being made. It is made under a name that starts with a dot beside
 // home, and renamed to home only when it is complete; one that fails part
 // way is removed. So something at home is never a home that was half made,
-// and a later call that finds it there may rightly leave it alone.
+// and a later call that finds it there may rightly leave it alone, if it is
+// a directory that uid owns. Anything else is not the account's home: a
+// home left by an account that had the name under another UID would let
+// whoever has that UID now put files there that run as this account. It is
+// neither used nor moved, since it may hold someone's files, and the error
+// says what to do with it.
 func (h Host) CreateHome(home string, uid, gid uint32) (bool, error) {
 	dst, err := h.path(home)
 	if err != nil {
 		return false, err
 	}
-	if _, err := os.Lstat(dst); err == nil {
-		return false, nil
+	if info, err := os.Lstat(dst); err == nil {
+		if st, ok := info.Sys().(*syscall.Stat_t); ok && info.IsDir() && st.Uid == uid {
+			return false, nil
+		}
+		return false, notHome(home, uid, gid)
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return false, err
 	}
@@ -662,6 +672,17 @@ func (h Host) CreateHome(home string, uid, gid uint32) (bool, error) {
 		return false, errors.Join(err, os.RemoveAll(tmp))
 	}
 	return true, syncDir(filepath.Dir(dst))
+}
+
+// ErrNotHome is what CreateHome returns when something other than the
+// account's home is at its path.
+var ErrNotHome = errors.New("not the account's home")
+
+// notHome is the error for something at home that is not a directory that
+// uid owns, with what to do about it.
+func notHome(home string, uid, gid uint32) error {
+	return fmt.Errorf("system: %s is there already and is not a directory that UID %d owns, so it is %w and no home is made. Fix: if it holds this account's files, give them to it (chown -R %d:%d %s); otherwise move it away. The home is made at the next reconcile",
+		home, uid, ErrNotHome, uid, gid, home)
 }
 
 // renameNoReplace renames a directory to a path where nothing is. Only

@@ -805,6 +805,13 @@ one and reports the copy.
 
 ## Working in a home
 
+- **A home is made only where nothing is.** A directory at the path that the
+  account's UID owns is taken as its home, as it is. Anything else there, such as a
+  home left by an account that had the name under another UID, a file or a link, is
+  not used, moved or changed: the account gets no home on that host, and it is
+  reported, until root gives it to the account or moves it away. An admin account's
+  home in `/var/lib/bunkhouse/admin-homes` is the exception: anything else at its path
+  is moved aside, kept for root to look at, and the home is made new.
 - **A normal account's home is worked on as the account.** Its team and own dotfiles,
   their backups, its secret links and their removal, and its personal repository run
   all run with the account's UID, GID and groups, never as root.

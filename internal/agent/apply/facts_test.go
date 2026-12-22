@@ -9,6 +9,7 @@ import (
 	"bunkhouse.io/internal/agent/apply"
 	"bunkhouse.io/internal/agent/core"
 	"bunkhouse.io/internal/agent/state"
+	"bunkhouse.io/internal/agent/system"
 	"bunkhouse.io/internal/agent/system/fakesystem"
 	"bunkhouse.io/internal/agent/verify"
 	"bunkhouse.io/internal/authkeys/keyfile"
@@ -194,6 +195,34 @@ func TestGrantFailures(t *testing.T) {
 	h.mustReconcile()
 	if _, ok := h.fake.Homes["/home/sarah"]; !ok {
 		t.Error("the home was not created again")
+	}
+}
+
+// A home left at the path by an account that had the name under another
+// UID is not taken for the account's home: it is not recorded, and the
+// failure says what to do, until root gives it to the account.
+func TestHomeOfAnotherUID(t *testing.T) {
+	h := newHost(t)
+	h.commit(h.checkpoint(nil))
+	h.fake.Homes["/home/sarah"] = 1001
+	err := h.reconcile()
+	if !errors.Is(err, system.ErrNotHome) {
+		t.Fatalf("got %v", err)
+	}
+	if _, ok := h.store.State().InPlace.Homes["sarah"]; ok {
+		t.Error("another UID's home was recorded as sarah's")
+	}
+	if h.fake.Homes["/home/sarah"] != 1001 {
+		t.Error("another UID's home was changed")
+	}
+	if _, ok := h.keys("sarah"); !ok {
+		t.Error("the home took the login")
+	}
+	const uid = 10042 // sarah's
+	h.fake.Homes["/home/sarah"] = uid
+	h.mustReconcile()
+	if h.store.State().InPlace.Homes["sarah"] != uid {
+		t.Error("the home given to sarah was not recorded")
 	}
 }
 
