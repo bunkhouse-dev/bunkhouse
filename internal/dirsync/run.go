@@ -25,6 +25,10 @@ type Store interface {
 	// made: nothing was accepted, and the change is made again on the new
 	// state.
 	Accept(ctx context.Context, c *edit.Change) (string, error)
+
+	// Head names the accepted state as it is now, as Accept does, or
+	// returns "".
+	Head(ctx context.Context) (string, error)
 }
 
 // ErrBehind is a change made on a state that is no longer the accepted
@@ -36,10 +40,10 @@ type Options struct {
 	// DryRun says what both phases would change, and changes nothing.
 	DryRun bool
 
-	// Confirm is the exact set of people the run may remove, when
-	// Confirmed. C1: "A person confirms by running the job again with the
-	// exact set of people it may remove; the run then goes ahead only if
-	// the removals it finds are exactly that set."
+	// Confirm is the exact set of people the run may remove or take out
+	// of a group, when Confirmed. C1: "A person confirms by running the job
+	// again with the exact set of people it may take access from; the run
+	// then goes ahead only if the people it finds are exactly that set."
 	Confirm   []string
 	Confirmed bool
 
@@ -95,7 +99,7 @@ func Run(ctx context.Context, out io.Writer, dir Directory, store Store, namer N
 		}
 		one, err = Removals(src, listing, o.Now())
 		if err == nil {
-			err = capRemovals(one.Removed, sync.MaxRemovals.V, o)
+			err = capRemovals(one.Affected, sync.MaxRemovals.V, o)
 		}
 		if err != nil {
 			done()
@@ -131,6 +135,19 @@ func Run(ctx context.Context, out io.Writer, dir Directory, store Store, namer N
 		fmt.Fprintln(out, "Waiting for the bundle with the removals to be published...")
 		if err := o.Wait(ctx, accepted); err != nil {
 			return fail("the removals are accepted, and were not seen published: %v; phase two did not run", err)
+		}
+	} else if o.Wait != nil {
+		// An earlier run's removals may be accepted and not yet published:
+		// its wait gave up, or the build failed. Phase two still comes
+		// after them, so it waits for the accepted state as it is.
+		head, err := store.Head(ctx)
+		if err != nil {
+			return fail("%v", err)
+		}
+		if head != "" {
+			if err := o.Wait(ctx, head); err != nil {
+				return fail("the accepted policy was not seen published: %v; phase two did not run, since removals an earlier run accepted may not be published yet", err)
+			}
 		}
 	}
 
@@ -177,21 +194,23 @@ func dryAdditions(ctx context.Context, out io.Writer, src source.Source, done fu
 	return 0
 }
 
-// capRemovals is step 3: "If more than max_removals_per_run people would
-// move to removed, the run changes nothing, in either phase, and fails with
-// their names."
-func capRemovals(removed []string, most int64, o Options) error {
+// capRemovals is step 3: "If phase one would take access from more than
+// max_removals_per_run people, removing them or taking them out of a group,
+// the run changes nothing, in either phase, and fails with their names." A
+// group renamed at the identity provider, or no longer matching include,
+// takes every member out at once, so members count as removals do.
+func capRemovals(affected []string, most int64, o Options) error {
 	if o.Confirmed {
-		want, got := slices.Sorted(slices.Values(o.Confirm)), slices.Sorted(slices.Values(removed))
+		want, got := slices.Sorted(slices.Values(o.Confirm)), slices.Sorted(slices.Values(affected))
 		want = slices.Compact(want)
 		if !slices.Equal(want, got) {
-			return fmt.Errorf("the run would remove %s, which is not the set confirmed (%s), so nothing was changed; confirm exactly the people it finds", names(got), names(want))
+			return fmt.Errorf("the run would remove or take out of a group %s, which is not the set confirmed (%s), so nothing was changed; confirm exactly the people it finds", names(got), names(want))
 		}
 		return nil
 	}
-	if int64(len(removed)) > most {
-		return fmt.Errorf("the run would remove %d people, more than max_removals_per_run (%d), so nothing was changed: %s. Check them, then run again with --confirm-removals %s, or raise the cap in a proposed change",
-			len(removed), most, strings.Join(removed, ", "), strings.Join(slices.Sorted(slices.Values(removed)), ","))
+	if int64(len(affected)) > most {
+		return fmt.Errorf("the run would remove or take out of a group %d people, more than max_removals_per_run (%d), so nothing was changed: %s. Check them, then run again with --confirm-removals %s, or raise the cap in a proposed change",
+			len(affected), most, strings.Join(affected, ", "), strings.Join(slices.Sorted(slices.Values(affected)), ","))
 	}
 	return nil
 }

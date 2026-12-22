@@ -37,12 +37,14 @@ or name one in a tag's `login`. `team` also has `sudo` on `dev`.
 
 ## What the job does
 
-Removals go first, in one commit nobody has to approve. A run removes at most
-`max_removals_per_run` people, 5 by default, set in `sync.yaml`. If more would go, the
+Removals go first, in one commit nobody has to approve. A run removes, or takes out of
+a group, at most `max_removals_per_run` people, 5 by default, set in `sync.yaml`. A group
+renamed so it no longer matches `include` counts all its members. If more would go, the
 job changes nothing and names them. Check them, then run the job by hand with
 `confirm_removals` set to exactly those usernames.
 
-Additions and other changes wait until a bundle with the removals is published. So a
+Additions and other changes wait until a bundle with the removals is published, an
+earlier run's included. So a
 person moved between groups never holds both in the policy, but a process started
 before the move keeps the old group until it ends. If the two groups must never meet,
 end their old sessions.

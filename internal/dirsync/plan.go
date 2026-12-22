@@ -33,6 +33,11 @@ type Phase struct {
 	// Removed are the people the change moves to removed (phase one).
 	Removed []string
 
+	// Affected are the people phase one takes something from: those it
+	// removes, and those it takes out of a group, including a group that
+	// is gone. The cap counts them.
+	Affected []string
+
 	// Lines say what the change does, one line each.
 	Lines []string
 
@@ -88,6 +93,7 @@ func Removals(src source.Source, l *Listing, now time.Time) (*Phase, error) {
 		person.Status, person.RemovedAt = "removed", at
 		peopleChanged = true
 		ph.Removed = append(ph.Removed, person.Username)
+		ph.affect(person.Username)
 		why := "deleted"
 		if listed {
 			why = "suspended"
@@ -104,6 +110,9 @@ func Removals(src source.Source, l *Listing, now time.Time) (*Phase, error) {
 		switch {
 		case !g.Active():
 		case !listed:
+			for _, m := range g.Members {
+				ph.affect(m.Name)
+			}
 			g.Status, g.Members = "removed", nil
 			groupsChanged = true
 			ph.Lines = append(ph.Lines, fmt.Sprintf("remove the group %s: gone from the identity provider, or no longer matches include", g.Name))
@@ -112,6 +121,7 @@ func Removals(src source.Source, l *Listing, now time.Time) (*Phase, error) {
 			kept := slices.DeleteFunc(slices.Clone(g.Members), func(m load.Ref) bool { return !want[m.Name] })
 			for _, m := range g.Members {
 				if !want[m.Name] {
+					ph.affect(m.Name)
 					ph.Lines = append(ph.Lines, fmt.Sprintf("take %s out of the group %s", m.Name, g.Name))
 				}
 			}
@@ -133,6 +143,13 @@ func Removals(src source.Source, l *Listing, now time.Time) (*Phase, error) {
 	}
 	ph.Change = c
 	return ph, verify(src, p, c, now)
+}
+
+// affect adds name to the people phase one takes something from.
+func (ph *Phase) affect(name string) {
+	if !slices.Contains(ph.Affected, name) {
+		ph.Affected = append(ph.Affected, name)
+	}
 }
 
 func removalSummary(ph *Phase) string {

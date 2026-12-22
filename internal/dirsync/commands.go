@@ -51,9 +51,10 @@ into people/people.yaml and people/idp-groups.yaml (C1, "sync.yaml").
 
 A run reads everything first and changes nothing unless the listing is
 complete. Phase one takes the removals: people suspended or deleted at the
-identity provider, groups that are gone, members who left. If more people
-would be removed than max_removals_per_run, the run stops and names them;
-run again with --confirm-removals and exactly those usernames. Phase two
+identity provider, groups that are gone, members who left. If it would
+remove, or take out of a group, more people than max_removals_per_run, the
+run stops and names them; run again with --confirm-removals and exactly
+those usernames. Phase two
 adds and updates, once the removals are published. One bad entry in phase
 two is skipped and reported, and the run then exits 1.
 
@@ -61,6 +62,7 @@ two is skipped and reported, and the run then exits 1.
   --dry-run      say what both phases would change, and change nothing
   --confirm-removals NAMES
                  the exact usernames, comma-separated, the run may remove
+                 or take out of a group
   --push         pull before each phase, and push each commit to the
                  branch checked out: that is what makes it accepted
   --wait COMMAND after phase one is pushed, run COMMAND with sh -c and

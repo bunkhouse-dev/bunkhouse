@@ -1552,8 +1552,8 @@ page fails, the run changes nothing.
 
 1. **Removals first.** People who are suspended or deleted at the directory, groups
    that are gone, and members who left are committed as one change. If more people
-   would be removed than `max_removals_per_run` (5 to start with), the run stops and
-   names them. Check them. Then run the job by hand with `confirm_removals` set to
+   would be removed or taken out of a group than `max_removals_per_run` (5 to start
+   with), the run stops and names them. Check them. Then run the job by hand with `confirm_removals` set to
    exactly those usernames, or raise the cap in a pull request.
 2. **Then additions and changes, once the removals are live.** The job waits for the
    build job to publish a bundle that contains the removals. It polls GitHub's list of

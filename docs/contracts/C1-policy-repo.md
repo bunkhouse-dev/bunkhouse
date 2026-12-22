@@ -710,14 +710,18 @@ Directory API for `google`, Microsoft Graph v1.0 for `microsoft`.
    identity provider throttles may be tried again a bounded number of times first.
 2. It works out the removals: people whose account at the identity provider is suspended
    or deleted, groups that are gone, and members who left a group.
-3. **The cap.** If more than `max_removals_per_run` people would move to removed, the
-   run changes nothing, in either phase, and fails with their names. A person confirms
-   by running the job again with the exact set of people it may remove; the run then
-   goes ahead only if the removals it finds are exactly that set. The other way is to
-   raise the cap in a proposed change.
+3. **The cap.** If phase one would take access from more than `max_removals_per_run`
+   people, by moving them to removed or taking them out of a group, a group that is
+   gone included, the run changes nothing, in either phase, and fails with their names.
+   A group renamed at the identity provider so that it no longer matches `include`
+   counts every member. A person confirms by running the job again with the exact set
+   of people it may take access from; the run then goes ahead only if the people it
+   finds are exactly that set. The other way is to raise the cap in a proposed change.
 4. **Phase one: removals.** One change with every removal. It is accepted, and the
    bundle built from it is published, before phase two starts. Nothing in phase two
-   can fail phase one.
+   can fail phase one. A run with no removals of its own still waits until the
+   accepted policy is published before phase two, since an earlier run's removals may
+   not be.
 5. **Phase two: additions and changes.** One change with new people, new groups, new
    members, changed names and addresses, and people who came back. A failure here
    never undoes phase one. For a person who comes back and has a file in
@@ -1786,8 +1790,9 @@ In a change that the sync job makes, `bunkhouse check` allows only these changes
   before and after a change by the sync job is the same, and `bunkhouse check`
   verifies that. The sync job can therefore always publish a removal.
 - Each of the two changes of a run ("`sync.yaml`") passes the check by itself.
-- If a run would move more than `max_removals_per_run` people to removed, it changes
-  nothing, exits non-zero and names them, unless it was started with that exact set.
+- If a run would take access from more than `max_removals_per_run` people, removing
+  them or taking them out of a group, it changes nothing, exits non-zero and names
+  them, unless it was started with that exact set.
   This is a rule of the run. `bunkhouse check` does not count removals, because a
   change cannot show whether a person confirmed it.
 
