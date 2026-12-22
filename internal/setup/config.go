@@ -93,6 +93,15 @@ func setupDir(d deps) (string, error) {
 	return filepath.Join(dir, "bunkhouse", "setup"), nil
 }
 
+// settingsPath is where the settings of org are kept, for messages.
+func settingsPath(d deps, org string) string {
+	dir, err := setupDir(d)
+	if err != nil {
+		return org + ".json in the setup directory"
+	}
+	return filepath.Join(dir, org+".json")
+}
+
 // saveSettings writes s, readable by the admin only.
 func saveSettings(d deps, s *settings) error {
 	if !orgIDForm.MatchString(s.OrgID) {

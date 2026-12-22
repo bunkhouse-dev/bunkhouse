@@ -185,17 +185,11 @@ func finished(d deps, s *settings, o *options, fail func(error) int) int {
 	return cli.ExitOK
 }
 
-// unfinished returns the settings of the organisation whose anchor is
-// configured here when the init that set it up stopped before it finished,
-// or nil.
+// unfinished returns the settings of the organisation that init set up
+// here when it stopped before it finished, or nil. That organisation may
+// have no anchor configured yet: its first record may wait for
+// co-signers.
 func unfinished(d deps) *settings {
-	store, err := anchorStore(d)
-	if err != nil {
-		return nil
-	}
-	if where, err := store.AnyConfigured("", d.getenv(anchors.EnvAnchor)); err != nil || where == "" {
-		return nil
-	}
 	s, err := findSettings(d, "")
 	if err != nil || !s.Unfinished {
 		return nil

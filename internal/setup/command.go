@@ -246,6 +246,11 @@ func initCommand(d deps) cli.Command {
 					// init stopped part way here: running it again
 					// finishes every step it did not reach.
 					fmt.Fprintf(env.Stdout, "init set up %s here and stopped before it finished: finishing it, as bunkhouse init --repair does.\n", s.OrgID)
+					// With no anchor yet, nothing outside these
+					// settings and the directory holds it.
+					if a, err := configuredAnchor(d, s.OrgID); err == nil && a == "" {
+						fmt.Fprintf(env.Stdout, "Its first record waits for co-signers. To give it up and start another organisation instead, remove %s first.\n", settingsPath(d, s.OrgID))
+					}
 					o.repair, o.org = true, s.OrgID
 					return checkCommand(ctx, env, d, o)
 				}

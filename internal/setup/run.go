@@ -173,22 +173,9 @@ func start(ctx context.Context, env *cli.Env, d deps, o *options) error {
 		return err
 	}
 
-	// 4. The first admin as a person, in a commit of its own. With an
-	// identity provider every person has an idp_id, and the sync job adds
-	// them (C1, "One mode for each organisation").
-	person := ""
-	if p.directory == "" {
-		if addFirstPerson(ctx, ui, p, repo, o.name, now) {
-			person = p.admins[0].name
-		}
-	} else {
-		ui.Say("The sync job adds you as a person, with everyone else at the identity provider, on its first run. Then add your login key as people/keys/USERNAME.pub in a pull request.")
-	}
-
-	// 5. A first kind of machine, so that the first machine needs no YAML.
-	offerStarter(ctx, env, d, o, ui, p, repo, anchor, person, now)
-
-	// 6. Keep the settings, push, finish.
+	// The settings are kept from here on, marked unfinished, so that
+	// whatever stops this run, running init again, or --repair, finds the
+	// organisation and finishes it: the anchor may be configured already.
 	org, err := orgOf(p.dir)
 	if err != nil {
 		return err
@@ -206,6 +193,23 @@ func start(ctx context.Context, env *cli.Env, d deps, o *options) error {
 	if err := saveSettings(d, s); err != nil {
 		return err
 	}
+
+	// 4. The first admin as a person, in a commit of its own. With an
+	// identity provider every person has an idp_id, and the sync job adds
+	// them (C1, "One mode for each organisation").
+	person := ""
+	if p.directory == "" {
+		if addFirstPerson(ctx, ui, p, repo, o.name, now) {
+			person = p.admins[0].name
+		}
+	} else {
+		ui.Say("The sync job adds you as a person, with everyone else at the identity provider, on its first run. Then add your login key as people/keys/USERNAME.pub in a pull request.")
+	}
+
+	// 5. A first kind of machine, so that the first machine needs no YAML.
+	offerStarter(ctx, env, d, o, ui, p, repo, anchor, person, now)
+
+	// 6. Push, finish.
 	if remote := host.Remote(); remote != nil {
 		if err := repo.Push(ctx, remote, p.branch); err != nil {
 			return fmt.Errorf("pushing the first commit: %w (run bunkhouse init --repair to try again)", err)

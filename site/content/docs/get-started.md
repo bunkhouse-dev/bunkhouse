@@ -56,6 +56,9 @@ in with a normal SSH key instead, so logins don't need a touch. In a script, giv
 key with `--login-key FILE`. To change login keys later, edit `people/keys/tim.pub`
 (see [People and groups](/docs/guides/people-and-groups/#keep-keys-up-to-date)).
 
+If `init` stops part way, say a dropped connection or a Ctrl-C, run `bunkhouse init`
+again. It picks up where it stopped instead of starting a second team.
+
 If you don't use GitHub, read [Without GitHub](/docs/how-it-works/#without-github).
 
 ## 3. Look at your first kind of machine
