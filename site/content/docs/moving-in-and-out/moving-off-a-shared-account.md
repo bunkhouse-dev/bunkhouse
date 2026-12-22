@@ -40,6 +40,11 @@ or GID Bunkhouse would use, and a local group that already lists a person as a m
 Before you enroll, rename or remove the local account, or give the person a different
 username.
 
+Removing the account with `userdel` leaves `/home/sarah` owned by its old UID.
+Bunkhouse won't use a home someone else owns, so sarah gets none, and status says so.
+Give it to her once she's in Bunkhouse (`sudo chown -R sarah:sarah /home/sarah`), or
+move it away and the next reconcile makes her a fresh one.
+
 ## 3. Add people and enroll the machine
 
 ```sh

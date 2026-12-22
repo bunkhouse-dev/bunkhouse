@@ -281,6 +281,33 @@ func TestCreateHome(t *testing.T) {
 	if created, _ := h.CreateHome("/home/priya", uid, gid); created {
 		t.Error("an existing directory was created")
 	}
+
+	// Something at the path that is not a directory the account owns is
+	// not its home: it is left as it is, and refused.
+	must(t, os.Symlink("/tmp", filepath.Join(dir, "home/lee")))
+	must(t, os.WriteFile(filepath.Join(dir, "home/kim"), nil, 0o644))
+	for _, name := range []string{"lee", "kim"} {
+		if created, err := h.CreateHome("/home/"+name, uid, gid); created || !errors.Is(err, system.ErrNotHome) {
+			t.Errorf("%s: %v %v", name, created, err)
+		}
+	}
+	if link, err := os.Readlink(filepath.Join(dir, "home/lee")); err != nil || link != "/tmp" {
+		t.Errorf("the link was changed: %q %v", link, err)
+	}
+	if os.Getuid() == 0 {
+		// A home left by an account that had the name under another UID.
+		old := filepath.Join(dir, "home/jo")
+		must(t, os.Mkdir(old, 0o755))
+		must(t, os.WriteFile(filepath.Join(old, ".bashrc"), []byte("planted\n"), 0o644))
+		must(t, os.Chown(old, 1001, 1001))
+		created, err := h.CreateHome("/home/jo", 10042, 10042)
+		if created || !errors.Is(err, system.ErrNotHome) || !strings.Contains(err.Error(), "chown -R 10042:10042 /home/jo") {
+			t.Errorf("another UID's home: %v %v", created, err)
+		}
+		if info, err := os.Lstat(old); err != nil || info.Sys().(*syscall.Stat_t).Uid != 1001 {
+			t.Errorf("another UID's home was changed: %v %v", info, err)
+		}
+	}
 }
 
 func TestCreateAdminHome(t *testing.T) {

@@ -395,9 +395,13 @@ func (f *Fake) module(db string) []string {
 	return lines
 }
 
-// CreateHome records a home unless one is at the path.
+// CreateHome records a home unless one is at the path. Like the real
+// host, it refuses one there that another UID owns.
 func (f *Fake) CreateHome(home string, uid, gid uint32) (bool, error) {
-	if _, ok := f.Homes[home]; ok {
+	if owner, ok := f.Homes[home]; ok {
+		if owner != uid {
+			return false, fmt.Errorf("fakesystem: %s belongs to UID %d, not %d: %w", home, owner, uid, system.ErrNotHome)
+		}
 		return false, nil
 	}
 	if err := f.change("home "+home, func() { f.Homes[home] = uid }); err != nil {
