@@ -214,9 +214,9 @@ func (r *Repo) Branch(ctx context.Context) (string, error) {
 	return strings.TrimSpace(out), err
 }
 
-// Push makes remote the repository's origin, when it has none, and pushes
-// branch there, setting it as the branch's upstream. remote.Env goes to git
-// only for the push.
+// Push makes remote the repository's origin, when it has none, pushes
+// branch there, setting it as the branch's upstream, and makes origin/HEAD
+// name it. remote.Env goes to git only for the push.
 func (r *Repo) Push(ctx context.Context, remote *policyhost.Remote, branch string) error {
 	if err := CheckBranch(branch); err != nil {
 		return err
@@ -230,7 +230,13 @@ func (r *Repo) Push(ctx context.Context, remote *policyhost.Remote, branch strin
 	case strings.TrimSpace(current) != remote.URL:
 		return fmt.Errorf("the repository's origin is %s, not %s", strings.TrimSpace(current), remote.URL)
 	}
-	_, err = r.run(ctx, remote.Env, "push", "--quiet", "--set-upstream", "origin", "refs/heads/"+branch+":refs/heads/"+branch)
+	if _, err = r.run(ctx, remote.Env, "push", "--quiet", "--set-upstream", "origin", "refs/heads/"+branch+":refs/heads/"+branch); err != nil {
+		return err
+	}
+	// origin/HEAD names the accepted branch to the tools that read the
+	// accepted policy, as a clone would have set it. Only the local ref
+	// changes.
+	_, err = r.run(ctx, nil, "remote", "set-head", "origin", branch)
 	return err
 }
 
