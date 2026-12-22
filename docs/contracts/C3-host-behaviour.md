@@ -1278,6 +1278,12 @@ host. Enrollment checks them, and the agent checks them again on every run.
    - The exceptions are the accounts in the host's local files, and the agent rewrites
      the list when those files change. A local account that is missing from the list
      is treated as managed and refused.
+   - A host that takes accounts from a directory is not enrolled, because each of
+     them would be held to the key lookup and could no longer log in. That is a host
+     whose `passwd` line in `/etc/nsswitch.conf` lists a source other than `files`,
+     `compat`, `altfiles`, `systemd`, `mymachines` and the module, such as `ldap`,
+     `winbind` or `oslogin`. `sss` counts only when sssd's configuration names an
+     `id_provider` other than `files`, since RHEL lists it where sssd serves nothing.
    - No `Match` block that sshd reads earlier, and that applies to a managed name,
      sets any of these keywords. The agent names its file so that it is read first.
    - The check is the effective configuration for a managed name and a real client

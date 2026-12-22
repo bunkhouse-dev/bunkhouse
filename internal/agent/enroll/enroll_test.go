@@ -668,6 +668,28 @@ func TestEnrollOtherAnchor(t *testing.T) {
 	}
 }
 
+// A host whose accounts come from a directory is refused before anything
+// changes: the sshd drop-in would lock every directory account out. One
+// that lists sss with no sssd domain, as RHEL's default profile does, is
+// not.
+func TestEnrollDirectory(t *testing.T) {
+	w := newWorld(t)
+	w.fake.Files[enroll.NsswitchPath] = []byte("passwd: files systemd sss\ngroup: files systemd sss\n")
+	w.fake.Files["/etc/sssd/sssd.conf"] = []byte("[domain/corp.example]\nid_provider = ad\n")
+	_, err := w.enroll(enroll.Options{})
+	if err == nil || !strings.Contains(err.Error(), "lists sss (sssd's id_provider ad)") || !strings.Contains(err.Error(), "locked out") {
+		t.Fatalf("got %v", err)
+	}
+	if len(w.fake.Ops) != 0 {
+		t.Errorf("changed %v", w.fake.Ops)
+	}
+
+	delete(w.fake.Files, "/etc/sssd/sssd.conf")
+	if _, err := w.enroll(enroll.Options{}); err != nil {
+		t.Fatalf("sss with no sssd domain: %v", err)
+	}
+}
+
 func TestEnrollInitgroups(t *testing.T) {
 	w := newWorld(t)
 	w.fake.Files[enroll.NsswitchPath] = []byte("passwd:   files systemd\ngroup:    files systemd # local first\ninitgroups: files\n")

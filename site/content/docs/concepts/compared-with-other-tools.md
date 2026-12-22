@@ -36,7 +36,8 @@ cache logins for people who've logged in before, but new people, removals and ch
 still need the server. Each Bunkhouse machine keeps a signed copy of the policy, so
 logins work offline.
 
-If you already run a directory that works, keep it.
+If you already run a directory that works, keep it. Bunkhouse won't enroll a machine
+that takes its accounts from one, because those accounts would lose their SSH logins.
 
 ## JumpCloud and other identity platforms
 
