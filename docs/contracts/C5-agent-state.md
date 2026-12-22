@@ -122,6 +122,13 @@ both when it opens the records and refuses to run otherwise.
 left over from a commit that was interrupted or replaced, and is removed. A bundle
 file whose bytes do not hash to its name is refused.
 
+A checkpoint whose bundle file is missing or refused does not stop the host taking
+the next bundle. Until then the agent applies nothing new, and reports why. A bundle
+whose payload hash is the checkpoint's is the same bundle, and restores the file. A
+newer one is committed, and since what the lost one granted cannot be known, every
+account the table serves as active is torn down once (R14): its sessions end, and an
+account the new bundle keeps active keeps its login.
+
 **One writer.** The agent holds an exclusive lock on the directory while it has the
 records open. A second writer, in the same process or another, is refused until the
 first lets go. Two writers that each wrote the state they read would roll back each

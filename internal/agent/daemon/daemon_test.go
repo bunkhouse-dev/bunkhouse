@@ -688,3 +688,67 @@ func TestSudoAskedOnChange(t *testing.T) {
 	asks("an include that names the host", true)
 	asks("an include that names the host, again", true)
 }
+
+// A held bundle whose file is lost does not keep the host from taking the
+// next one. The same bundle fetched again restores it. A newer one is taken,
+// and since what the lost one granted is unknown, every active account's
+// sessions end once.
+func TestLostHeldBundle(t *testing.T) {
+	w := newWorld(t)
+	w.publish(7, nil)
+	if err := w.tick(); err != nil {
+		t.Fatal(err)
+	}
+	lose := func() {
+		t.Helper()
+		w.start()
+		held := filepath.Join(w.dir, w.agent.Store.State().Checkpoint.Bundle)
+		if err := os.Remove(held); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	lose()
+	if err := w.tick(); err != nil {
+		t.Fatalf("the same bundle again: %v\n%s", err, w.log.String())
+	}
+	if _, err := os.Stat(filepath.Join(w.dir, w.agent.Store.State().Checkpoint.Bundle)); err != nil {
+		t.Errorf("the held bundle was not restored: %v", err)
+	}
+
+	lose()
+	w.fake.Running[10042] = true
+	w.publish(8, nil)
+	if err := w.tick(); err != nil {
+		t.Fatalf("a newer bundle: %v\n%s", err, w.log.String())
+	}
+	if st := w.agent.Store.State(); st.Checkpoint.Serial != 8 {
+		t.Errorf("serial %d", st.Checkpoint.Serial)
+	}
+	if w.fake.Running[10042] {
+		t.Error("sarah's sessions are left")
+	}
+	if a, ok := w.account("sarah"); !ok || !a.Login {
+		t.Errorf("sarah lost her login: %+v", a)
+	}
+}
+
+// The time to a ticket's start is counted on the wall clock, which the
+// timer runs on, even while the wall clock is behind the floor.
+func TestUntilBoundaryBehindFloor(t *testing.T) {
+	w := newWorld(t)
+	w.publish(7, nil)
+	if err := w.tick(); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.agent.Store.Update(func(st *state.State) error {
+		st.TimeFloor = w.wall + 200
+		st.Checkpoint.Tickets = []verify.Ticket{{IssuedAt: w.wall + 210, ExpiresAt: w.wall + 4000}}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if d := w.agent.UntilBoundary(); d != 211*time.Second {
+		t.Errorf("until the ticket starts: %v, want 3m31s", d)
+	}
+}
