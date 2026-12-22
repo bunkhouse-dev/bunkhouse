@@ -75,11 +75,12 @@ following a symbolic link, owned by root and writable by nobody else.
 | `tick` | no | How often the agent fetches, as a Go duration. Default `5m`. |
 | `jitter` | no | The most by which a tick is moved at random. Default `1m`. |
 | `ttl.login`, `ttl.privileged` | no | Seconds. 0 sets nothing. A value shorter than the head's is used in its place ([C3, "Deadlines"](C3-host-behaviour.md#deadlines)). Never negative. |
+| `github_host_keys` | no | With a `github-ssh` source only: host keys GitHub's server may present as well as the ones the release pins, for when GitHub has rotated a key. Each is a key type and the key in base64 with one space between, as GitHub publishes them: `ssh-ed25519`, `ecdsa-sha2-nistp256`, `-nistp384`, `-nistp521`, or `ssh-rsa` of at least 2048 bits. At most 16. |
 
 A member not in this table is refused, and so is more than one JSON value.
 
 Enrolling again with the same anchor and source keeps the file's own settings,
-`tick`, `jitter` and `ttl` among them, and rewrites only `anchor`, `host_key`,
+`tick`, `jitter`, `ttl` and `github_host_keys` among them, and rewrites only `anchor`, `host_key`,
 `source` and `state_dir`. Enrolling with another anchor or source is refused until the
 host is unenrolled.
 

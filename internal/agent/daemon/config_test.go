@@ -13,6 +13,7 @@ import (
 	"bunkhouse.io/internal/agent/source"
 	"bunkhouse.io/internal/agent/source/filesource"
 	"bunkhouse.io/internal/agent/source/gitsshsource"
+	"golang.org/x/crypto/ssh"
 )
 
 const testAnchor = "bha1:org-7f3k2m9xq4:3:0000000000000000000000000000000000000000000000000000000000000000:18:1111111111111111111111111111111111111111111111111111111111111111"
@@ -72,6 +73,50 @@ func TestParseConfig(t *testing.T) {
 	for _, b := range bad {
 		if _, err := daemon.ParseConfig([]byte(b)); err == nil {
 			t.Errorf("accepted %s", b)
+		}
+	}
+}
+
+// github_host_keys adds keys to the pinned ones, for a "github-ssh"
+// source only, and each must be a key type and a key, nothing else.
+func TestGitHubHostKeys(t *testing.T) {
+	const newKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+	github := func(fields ...string) string {
+		return strings.Replace(config(fields...), `{"type":"https","url":"https://bundles.example.com/bundle.json"}`,
+			`{"type":"github-ssh","repo":"acme/bundles","key_file":"/etc/bunkhouse/identity.json"}`, 1)
+	}
+	c, err := daemon.ParseConfig([]byte(github(`"github_host_keys":["` + newKey + `"]`)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	keys, err := daemon.HostKeys(c)
+	if err != nil || len(keys) != len(gitsshsource.GitHubHostKeys())+1 ||
+		strings.TrimSpace(string(ssh.MarshalAuthorizedKey(keys[len(keys)-1]))) != newKey {
+		t.Fatalf("host keys %d %v", len(keys), err)
+	}
+	if _, err := c.NewSource(0); err != nil {
+		t.Fatal(err)
+	}
+	// None added: the source keeps the pinned keys.
+	c, err = daemon.ParseConfig([]byte(github()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if keys, err := daemon.HostKeys(c); err != nil || keys != nil {
+		t.Errorf("no keys added: %d %v", len(keys), err)
+	}
+
+	for _, bad := range []string{
+		config(`"github_host_keys":["` + newKey + `"]`),
+		github(`"github_host_keys":["` + newKey + ` github.com"]`),
+		github(`"github_host_keys":["github.com ` + newKey + `"]`),
+		github(`"github_host_keys":["ssh-ed25519  AAAAC3NzaC1lZDI1NTE5AAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"]`),
+		github(`"github_host_keys":["ssh-rsa AAAAC3NzaC1lZDI1NTE5AAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"]`),
+		github(`"github_host_keys":["ssh-ed25519 AAAA"]`),
+		github(`"github_host_keys":"` + newKey + `"`),
+	} {
+		if _, err := daemon.ParseConfig([]byte(bad)); err == nil {
+			t.Errorf("accepted %s", bad)
 		}
 	}
 }

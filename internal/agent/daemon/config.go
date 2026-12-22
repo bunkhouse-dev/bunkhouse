@@ -20,6 +20,7 @@ import (
 	"bunkhouse.io/internal/agent/source/filesource"
 	"bunkhouse.io/internal/agent/source/gitsshsource"
 	"bunkhouse.io/internal/agent/source/httpsource"
+	"bunkhouse.io/internal/githubkeys"
 	"bunkhouse.io/internal/signing"
 	"golang.org/x/crypto/ssh"
 )
@@ -49,7 +50,9 @@ const (
 //
 // The source is one of {"type": "file", "path": ...}, {"type": "https",
 // "url": ...} and {"type": "github-ssh", "repo":
-// "OWNER/REPO[/PATH][@BRANCH]", "key_file": ...}, where key_file is the identity file that holds the fetch key. Only
+// "OWNER/REPO[/PATH][@BRANCH]", "key_file": ...}, where key_file is the identity file that holds the fetch key.
+// github_host_keys, with a "github-ssh" source only, adds host keys to the
+// pinned ones, such as ["ssh-ed25519 AAAA..."]. Only
 // anchor, host_key and source are required. A ttl value of 0 sets nothing; a
 // value shorter than the head's is used in its place (C3, Deadlines).
 //
@@ -65,6 +68,10 @@ type Config struct {
 		Login      int64 `json:"login,omitempty"`
 		Privileged int64 `json:"privileged,omitempty"`
 	} `json:"ttl,omitzero"`
+	// GitHubHostKeys are host keys that a "github-ssh" source accepts as
+	// well as the ones this release pins (githubkeys.ParseExtra), for when
+	// GitHub has rotated a key.
+	GitHubHostKeys []string `json:"github_host_keys,omitempty"`
 }
 
 // SourceConfig says where the bundle is fetched from.
@@ -168,7 +175,13 @@ func ParseConfig(b []byte) (Config, error) {
 	if c.TTL.Login < 0 || c.TTL.Privileged < 0 {
 		return Config{}, errors.New("configuration: a negative ttl")
 	}
-	if _, err := c.Source.open(0, nil); err != nil {
+	if len(c.GitHubHostKeys) > 0 && c.Source.Type != "github-ssh" {
+		return Config{}, fmt.Errorf("configuration: github_host_keys: only a \"github-ssh\" source has them, and this one is %q", c.Source.Type)
+	}
+	if _, err := githubkeys.ParseExtra(c.GitHubHostKeys); err != nil {
+		return Config{}, fmt.Errorf("configuration: github_host_keys: %w", err)
+	}
+	if _, err := c.Source.open(0, nil, nil); err != nil {
 		return Config{}, fmt.Errorf("configuration: source: %w", err)
 	}
 	return c, nil
@@ -177,10 +190,27 @@ func ParseConfig(b []byte) (Config, error) {
 // NewSource returns the configured source. owner is the UID an identity
 // file must be owned by, 0 in production.
 func (c Config) NewSource(owner uint32) (source.Source, error) {
-	return c.Source.open(owner, nil)
+	keys, err := c.hostKeys()
+	if err != nil {
+		return nil, err
+	}
+	return c.Source.open(owner, nil, keys)
 }
 
-func (s SourceConfig) open(owner uint32, opts *httpsource.Options) (source.Source, error) {
+// hostKeys returns the host keys a "github-ssh" source accepts: the pinned
+// ones and github_host_keys, or nil, which means the pinned ones, when
+// there are none to add.
+func (c Config) hostKeys() ([]ssh.PublicKey, error) {
+	extra, err := githubkeys.ParseExtra(c.GitHubHostKeys)
+	if err != nil || len(extra) == 0 {
+		return nil, err
+	}
+	return append(gitsshsource.GitHubHostKeys(), extra...), nil
+}
+
+// open returns the source. A "github-ssh" source accepts hostKeys, or the
+// pinned keys when it is nil.
+func (s SourceConfig) open(owner uint32, opts *httpsource.Options, hostKeys []ssh.PublicKey) (source.Source, error) {
 	var o httpsource.Options
 	if opts != nil {
 		o = *opts
@@ -215,7 +245,7 @@ func (s SourceConfig) open(owner uint32, opts *httpsource.Options) (source.Sourc
 			}
 			return id.FetchSigner()
 		}
-		return gitsshsource.New(repo, key, gitsshsource.Options{})
+		return gitsshsource.New(repo, key, gitsshsource.Options{HostKeys: hostKeys})
 	}
 	return nil, fmt.Errorf("unknown type %q", s.Type)
 }
