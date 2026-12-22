@@ -7,15 +7,14 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"strconv"
 	"strings"
 	"time"
 
 	"bunkhouse.io/internal/author/anchors"
+	"bunkhouse.io/internal/build/accepted"
 	"bunkhouse.io/internal/build/bundlekey"
-	"bunkhouse.io/internal/build/history"
-	"bunkhouse.io/internal/build/history/dirhistory"
-	"bunkhouse.io/internal/build/history/githistory"
 	"bunkhouse.io/internal/build/location"
 	"bunkhouse.io/internal/build/location/dirloc"
 	"bunkhouse.io/internal/build/location/githubssh"
@@ -59,7 +58,9 @@ Options:
   --policy DIR           the policy directory (default: the current directory)
   --history KIND         where the accepted states are: git, dir or auto
                          (default auto: git when DIR is in a Git work tree)
-  --rev REV              the commit to build, with git history (default HEAD)
+  --rev REV              the commit to build, with git history (default: the
+                         branch origin/HEAD names, the accepted policy, or
+                         HEAD in a repository with no origin)
   --anchor ANCHOR        the builder's anchor (default: $BUNKHOUSE_ANCHOR, then
                          the anchor file in the user's configuration directory)
   --publish LOCATION     dir:PATH, where PATH is the bundle file or a directory
@@ -92,7 +93,7 @@ func parse(env *cli.Env, args []string) (*options, int) {
 	fs.SetOutput(io.Discard)
 	fs.StringVar(&o.policy, "policy", ".", "")
 	fs.StringVar(&o.historyKind, "history", "auto", "")
-	fs.StringVar(&o.rev, "rev", "HEAD", "")
+	fs.StringVar(&o.rev, "rev", "", "")
 	fs.StringVar(&o.anchor, "anchor", "", "")
 	fs.StringVar(&o.publishTo, "publish", "", "")
 	fs.StringVar(&o.keyFile, "bundle-key-file", "", "")
@@ -165,7 +166,15 @@ func run(ctx context.Context, env *cli.Env, args []string) int {
 		return usageError(env, err.Error())
 	}
 
-	h, closeHistory, err := openHistory(ctx, o.policy, o.historyKind, o.rev)
+	h, closeHistory, err := accepted.Open(ctx, o.policy, o.historyKind, o.rev)
+	if errors.Is(err, accepted.ErrNoRev) && !hasOrigin(ctx, o.policy) {
+		// A repository with no origin has nowhere a change is proposed
+		// and reviewed: what is checked out is what its admins committed.
+		h, closeHistory, err = accepted.Open(ctx, o.policy, o.historyKind, "HEAD")
+	}
+	if errors.Is(err, accepted.ErrNoRev) {
+		return usageError(env, err.Error())
+	}
 	if err != nil {
 		return fail(env, err)
 	}
@@ -244,6 +253,12 @@ func configuredAnchor(option string) (signing.Anchor, error) {
 	return c.Anchor, nil
 }
 
+// hasOrigin reports whether the Git repository at dir has a remote called
+// origin.
+func hasOrigin(ctx context.Context, dir string) bool {
+	return exec.CommandContext(ctx, "git", "-C", dir, "remote", "get-url", "origin").Run() == nil
+}
+
 // OpenLocation opens a publishing location as --publish names it:
 // dir:PATH, or github-ssh:OWNER/REPO[/PATH][@BRANCH] with the deploy key in
 // $BUNKHOUSE_PUBLISH_KEY.
@@ -259,26 +274,4 @@ func OpenLocation(spec string) (location.Location, error) {
 		return githubssh.New(githubssh.Config{Spec: strings.TrimPrefix(spec, "github-ssh:"), Key: []byte(key)})
 	}
 	return nil, fmt.Errorf("--publish %q is not dir:PATH or github-ssh:OWNER/REPO[/PATH][@BRANCH]", spec)
-}
-
-// openHistory opens the accepted states of the policy directory.
-func openHistory(ctx context.Context, dir, kind, rev string) (history.History, func(), error) {
-	if kind == "auto" {
-		kind = "dir"
-		if githistory.IsRepo(ctx, dir) {
-			kind = "git"
-		}
-	}
-	switch kind {
-	case "git":
-		r, err := githistory.Open(ctx, dir, rev)
-		return r, func() {}, err
-	case "dir":
-		d, err := dirhistory.Open(dir)
-		if err != nil {
-			return nil, nil, err
-		}
-		return d, func() { d.Close() }, nil
-	}
-	return nil, nil, fmt.Errorf("--history %q is not git, dir or auto", kind)
 }

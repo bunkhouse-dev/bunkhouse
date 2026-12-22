@@ -37,7 +37,7 @@ func Anchor(option string) (signing.Anchor, error) {
 
 // ErrNoRev is Git history with no revision given and no default branch to
 // take. It is a usage error: the person gives --rev.
-var ErrNoRev = errors.New("the repository's origin names no default branch, so the accepted policy is not known: give --rev, such as origin/main")
+var ErrNoRev = errors.New("the repository's origin names no default branch, so the accepted policy is not known: give --rev with the accepted branch, such as origin/main, or main where there is no origin")
 
 // CheckKind checks a --history value: git, dir or auto.
 func CheckKind(kind string) error {

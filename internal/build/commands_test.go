@@ -219,6 +219,30 @@ func TestEndToEndGit(t *testing.T) {
 	if code != cli.ExitFailure || !strings.Contains(stderr, "stale") {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
+
+	// Above, with no origin, the build took HEAD. With one, the accepted
+	// policy is the branch origin/HEAD names, not a proposed change checked
+	// out: the build of a feature branch builds main. With an origin that
+	// names no default branch, it is not known.
+	git(t, repo, "branch", "-M", "main")
+	git(t, repo, "remote", "add", "origin", repo)
+	code, _, stderr = command(t, args...)
+	if code != cli.ExitUsage || !strings.Contains(stderr, "give --rev") {
+		t.Fatalf("an origin with no HEAD: exit %d: %s", code, stderr)
+	}
+	git(t, repo, "update-ref", "refs/remotes/origin/main", "main")
+	git(t, repo, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
+	git(t, repo, "checkout", "-q", "-b", "proposed")
+	o.Edit("people/people.yaml", "name: \"Tim B\"", "name: \"Tim C\"")
+	writeTree(t, o.Tree, repo, ".")
+	git(t, repo, "commit", "-q", "-am", "a proposed change")
+	if code, stdout, stderr := command(t, args...); code != cli.ExitOK || !strings.Contains(stdout, "serial 3 of epoch 1") {
+		t.Fatalf("exit %d: %s%s", code, stdout, stderr)
+	}
+	third, _ := os.ReadFile(out)
+	if p := host(t, third, anchor, heldRef, buildtest.Now.Unix()+600); p.Accounts[0].Gecos != "Tim B" {
+		t.Errorf("built the proposed change: %q", p.Accounts[0].Gecos)
+	}
 }
 
 // With neither the option nor the variable, the anchor comes from the user's
