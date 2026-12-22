@@ -105,6 +105,7 @@ func TestAddPerson(t *testing.T) {
 		"a bad group":     {Username: "lee", Name: "Lee", Keys: []string{key}, Groups: []string{"db-admin"}},
 		"ends in -admin":  {Username: "lee-admin", Name: "Lee", Keys: []string{key}},
 		"a reserved name": {Username: "systemd", Name: "S", Keys: []string{key}},
+		"a device name":   {Username: "con", Name: "C", Keys: []string{key}},
 	} {
 		c, err := edit.AddPerson(m, now, n)
 		if err == nil {

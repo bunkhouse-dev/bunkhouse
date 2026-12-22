@@ -93,6 +93,11 @@ and neither is `incus`, because `incus-admin` is a refused local group. The rule
 service accounts too, although they never get an admin account: one rule for every
 username.
 
+**No device names.** A new username, at allocation and in `bunkhouse person add`, is
+not a name Windows keeps for a device (`con`, `prn`, `aux`, `nul`, `com0` to `com9`,
+`lpt0` to `lpt9`), because its key file could not be checked out there ("Paths that
+Windows can hold").
+
 **The `-admin` ending** is kept for admin accounts. It is refused in usernames and in
 the names of managed groups, and nowhere else. A local group named in `local_groups`
 may end in `-admin`, since the name points at a group that already exists on the
@@ -758,8 +763,9 @@ people:
 
 - `name` is the display name: UTF-8, 1 to 128 bytes, with no `:`, no control character
   (U+0000 to U+001F and U+007F to U+009F), neither of the Unicode line and paragraph
-  separators (U+2028, U+2029), and no character that changes the direction of text
-  (U+202A to U+202E, U+2066 to U+2069). It is copied byte for byte, with no Unicode
+  separators (U+2028, U+2029), no character that changes the direction of text
+  (U+202A to U+202E, U+2066 to U+2069), no byte order mark (U+FEFF) and neither of
+  U+FFFE and U+FFFF, which no policy file holds. It is copied byte for byte, with no Unicode
   normalisation.
 - `email` is 3 to 254 printable ASCII characters with exactly one `@`, no space, and
   at least one character on each side of the `@`. It is for people to read, and it is

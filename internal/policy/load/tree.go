@@ -158,6 +158,15 @@ var windowsDevices = map[string]bool{
 	"lpt6": true, "lpt7": true, "lpt8": true, "lpt9": true,
 }
 
+// WindowsDevice reports whether name, before any extension and in any
+// case, is a name Windows keeps for a device. A username that is one has a
+// key file, people/keys/<username>.pub, that the tree refuses ("Paths that
+// Windows can hold"), so no new username is one.
+func WindowsDevice(name string) bool {
+	stem, _, _ := strings.Cut(strings.ToLower(name), ".")
+	return windowsDevices[stem]
+}
+
 // portable refuses a path that a checkout on Windows cannot hold as it is.
 // C1, "The tree": no segment of a path is a name Windows keeps for a device
 // or ends in a dot or a space, and no two paths differ only in case.
@@ -167,9 +176,8 @@ func portable(files []file, r *Report) {
 		segments := strings.Split(fl.path, "/")
 		for i, seg := range segments {
 			at := strings.Join(segments[:i+1], "/")
-			stem, _, _ := strings.Cut(strings.ToLower(seg), ".")
 			switch {
-			case windowsDevices[stem]:
+			case WindowsDevice(seg):
 				r.Block(1, Pos{File: fl.path}, "%s cannot be checked out on Windows, which keeps the name %s for a device. Rename it", Quote(at), Quote(seg))
 			case strings.HasSuffix(seg, ".") || strings.HasSuffix(seg, " "):
 				r.Block(1, Pos{File: fl.path}, "%s cannot be checked out on Windows, which drops a dot or a space at the end of a name. Rename it", Quote(at))

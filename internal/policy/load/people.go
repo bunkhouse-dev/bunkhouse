@@ -225,6 +225,10 @@ func DisplayNameProblem(s string) string {
 			return "holds a line or paragraph separator"
 		case r >= 0x202a && r <= 0x202e, r >= 0x2066 && r <= 0x2069:
 			return "holds a character that changes the direction of text"
+		case r == 0xfeff:
+			return "holds a byte order mark"
+		case r == 0xfffe || r == 0xffff:
+			return "holds U+FFFE or U+FFFF, which are not characters"
 		case r == utf8.RuneError:
 			return "is not UTF-8"
 		}

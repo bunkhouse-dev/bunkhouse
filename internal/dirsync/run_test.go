@@ -288,6 +288,8 @@ func TestSkips(t *testing.T) {
 	r.dir.User(idp.User{ID: "u-colon", Email: "colon@example.com", Name: "Bad: Name", GivenName: "Bad", FamilyName: "Name"})
 	r.dir.User(idp.User{ID: "u-ok", Email: "ok@example.com", Name: "Ok Person", GivenName: "Ok", FamilyName: "Person"})
 	r.dir.User(idp.User{ID: "bad id!", Email: "bad@example.com", Name: "Bad Id", GivenName: "Bad", FamilyName: "Id"})
+	r.dir.User(idp.User{ID: "u-bom", Email: "bom@example.com", Name: "Bom\ufeffName", GivenName: "Bom", FamilyName: "Name"})
+	r.dir.User(idp.User{ID: "u-con", Email: "con@example.com", Name: "Cat On", GivenName: "C", FamilyName: "On"})
 	r.dir.Group(idp.Group{ID: "g-dot", Name: "ml.dots"}, "u-ok")
 	r.dir.Group(idp.Group{ID: "g-taken", Name: "ml-engineering"}, "u-ok")
 	r.store.m.WriteString("retired-ids", r.store.file(t, "retired-ids")+"gid 40150 ml-engineering 2026-12-17\n")
@@ -296,10 +298,10 @@ func TestSkips(t *testing.T) {
 	}
 	r.store.passes(t)
 	people := r.store.file(t, "people/people.yaml")
-	if !strings.Contains(people, "operson") || strings.Contains(people, "Bad") {
+	if !strings.Contains(people, "operson") || strings.Contains(people, "Bad") || strings.Contains(people, "Bom") || strings.Contains(people, "  con:") || !strings.Contains(people, "Cat On") {
 		t.Errorf("people:\n%s", people)
 	}
-	for _, want := range []string{"skipped the person colon@example.com", "skipped the person with id \"bad id!\"", "skipped the group ml-engineering: the name is taken"} {
+	for _, want := range []string{"skipped the person colon@example.com", "skipped the person bom@example.com: the display name holds a byte order mark", "skipped the person with id \"bad id!\"", "skipped the group ml-engineering: the name is taken"} {
 		if !strings.Contains(r.out.String(), want) {
 			t.Errorf("output lacks %q", want)
 		}
