@@ -68,6 +68,10 @@ This copies the package over, checks it against the release key, installs it, en
 the machine, and shows you its entry to sign. A few minutes after the
 merge, the machine has everyone's accounts.
 
+It installs the latest release, and refuses one older than your own `bunkhouse`. To
+install an older release on purpose, download its package with `SHA256SUMS` and
+`SHA256SUMS.sig` and give it with `--deb` or `--rpm`.
+
 ### With a line to run on the machine
 
 If you can't reach the machine from your laptop, or you build machines with a script,

@@ -231,8 +231,14 @@ func machinePackage(ctx context.Context, d deps, file, flag, name string) (data 
 		if err != nil {
 			return nil, "", "", err
 		}
-		data, sum, err := release.Fetch(ctx, src, signers, name, release.MaxPackage)
-		return data, sum, src.String(), err
+		data, sum, version, err := release.Fetch(ctx, src, signers, name, release.MaxPackage)
+		if err != nil {
+			return nil, "", "", err
+		}
+		if err := notOlder(version, d.version, src.String(), flag); err != nil {
+			return nil, "", "", err
+		}
+		return data, sum, src.String(), nil
 	}
 	if filepath.Base(file) != name {
 		return nil, "", "", fmt.Errorf("%s %s: the machine needs %s", flag, file, name)
@@ -267,6 +273,25 @@ func machinePackage(ctx context.Context, d deps, file, flag, name string) (data 
 		return nil, "", "", fmt.Errorf("%s %s: %w", flag, file, err)
 	}
 	return data, sum, file, nil
+}
+
+// notOlder refuses a release, got, older than this bunkhouse, ours. The release
+// key signed every release, so whoever serves the files could serve an old
+// one, with fixes missing, in place of the latest. A development build
+// has no place in that order, and installs what it is given. An older
+// release can still be installed on purpose, from a file with flag.
+func notOlder(got, ours, from, flag string) error {
+	if development(ours) {
+		return nil
+	}
+	older, err := release.Older(got, ours)
+	if err != nil {
+		return err
+	}
+	if older {
+		return fmt.Errorf("%s is Bunkhouse %s, older than this bunkhouse, %s, so it is not installed: someone may be serving an old release in place of the latest. To install an older release on purpose, download it and give the package with %s", from, got, ours, flag)
+	}
+	return nil
 }
 
 // lastLine is the last line of out that is not empty.

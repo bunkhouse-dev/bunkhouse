@@ -15,11 +15,14 @@ package release
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"slices"
+	"strconv"
 	"strings"
 
 	"bunkhouse.io/internal/signing/sshsig"
@@ -36,12 +39,17 @@ const (
 	// Sums and Sig are the checksum file and its signature.
 	Sums = "SHA256SUMS"
 	Sig  = "SHA256SUMS.sig"
+
+	// VersionFile holds the release's version, such as 1.2.3, on one line.
+	// SHA256SUMS lists it, so the signature covers which release this is.
+	VersionFile = "VERSION"
 )
 
 // Size limits of what is read.
 const (
 	MaxSums    = 64 << 10
 	MaxSig     = 16 << 10
+	MaxVersion = 64
 	MaxPackage = 256 << 20
 )
 
@@ -129,26 +137,121 @@ func Check(signers []*sshsig.PublicKey, sums, sig []byte, name string, data []by
 	return got, nil
 }
 
-// Fetch fetches name with SHA256SUMS and its signature from src, and
-// checks it. It returns the file and its SHA-256, in hex.
-func Fetch(ctx context.Context, src Source, signers []*sshsig.PublicKey, name string, max int64) ([]byte, string, error) {
+// Fetch fetches name with SHA256SUMS, its signature and VERSION from src,
+// and checks them. It returns the file, its SHA-256 in hex, and the
+// release's version. A signature alone does not say which release the
+// files are of, so whoever serves them could serve an older one; the
+// version lets the caller refuse that.
+func Fetch(ctx context.Context, src Source, signers []*sshsig.PublicKey, name string, max int64) (data []byte, sum, version string, err error) {
 	sums, err := src.Fetch(ctx, Sums, MaxSums)
 	if err != nil {
-		return nil, "", err
+		return nil, "", "", err
 	}
 	sig, err := src.Fetch(ctx, Sig, MaxSig)
 	if err != nil {
-		return nil, "", err
+		return nil, "", "", err
 	}
-	data, err := src.Fetch(ctx, name, max)
+	v, err := src.Fetch(ctx, VersionFile, MaxVersion)
 	if err != nil {
-		return nil, "", err
+		return nil, "", "", err
 	}
-	sum, err := Check(signers, sums, sig, name, data)
-	if err != nil {
-		return nil, "", fmt.Errorf("%s: %w", src, err)
+	if _, err := Check(signers, sums, sig, VersionFile, v); err != nil {
+		return nil, "", "", fmt.Errorf("%s: %w", src, err)
 	}
-	return data, sum, nil
+	version = strings.TrimSuffix(string(v), "\n")
+	if _, ok := parseVersion(version); !ok {
+		return nil, "", "", fmt.Errorf("%s: %s says %q, which is not a version like 1.2.3", src, VersionFile, version)
+	}
+	if data, err = src.Fetch(ctx, name, max); err != nil {
+		return nil, "", "", err
+	}
+	if sum, err = Check(signers, sums, sig, name, data); err != nil {
+		return nil, "", "", fmt.Errorf("%s: %w", src, err)
+	}
+	return data, sum, version, nil
+}
+
+// semver is a version as release.sh accepts one: MAJOR.MINOR.PATCH, with
+// an optional pre-release after a hyphen.
+type semver struct {
+	core [3]uint64
+	pre  []string
+}
+
+// parseVersion reads a version such as 1.2.3 or 1.2.3-rc.1, with no "v".
+func parseVersion(v string) (semver, bool) {
+	var s semver
+	core, pre, hasPre := strings.Cut(v, "-")
+	parts := strings.Split(core, ".")
+	if len(parts) != 3 {
+		return s, false
+	}
+	for i, p := range parts {
+		n, err := strconv.ParseUint(p, 10, 64)
+		if err != nil || p == "" || len(p) > 1 && p[0] == '0' {
+			return s, false
+		}
+		s.core[i] = n
+	}
+	if hasPre {
+		s.pre = strings.Split(pre, ".")
+		for _, id := range s.pre {
+			if id == "" || strings.ContainsFunc(id, func(r rune) bool {
+				return !(r >= '0' && r <= '9' || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z')
+			}) {
+				return s, false
+			}
+		}
+	}
+	return s, true
+}
+
+// Older reports whether version a comes before version b, by the order of
+// semantic versioning: 1.2.3-rc.1 comes before 1.2.3. Either may start
+// with "v". A version that cannot be read is an error.
+func Older(a, b string) (bool, error) {
+	va, ok := parseVersion(strings.TrimPrefix(a, "v"))
+	if !ok {
+		return false, fmt.Errorf("%q is not a version like 1.2.3", a)
+	}
+	vb, ok := parseVersion(strings.TrimPrefix(b, "v"))
+	if !ok {
+		return false, fmt.Errorf("%q is not a version like 1.2.3", b)
+	}
+	return compare(va, vb) < 0, nil
+}
+
+func compare(a, b semver) int {
+	if c := slices.Compare(a.core[:], b.core[:]); c != 0 {
+		return c
+	}
+	switch {
+	case len(a.pre) == 0 && len(b.pre) == 0:
+		return 0
+	case len(a.pre) == 0:
+		return 1
+	case len(b.pre) == 0:
+		return -1
+	}
+	for i := 0; i < len(a.pre) && i < len(b.pre); i++ {
+		x, xerr := strconv.ParseUint(a.pre[i], 10, 64)
+		y, yerr := strconv.ParseUint(b.pre[i], 10, 64)
+		var c int
+		switch {
+		case xerr == nil && yerr == nil:
+			c = cmp.Compare(x, y)
+		case xerr == nil:
+			c = -1 // numbers come before words
+		case yerr == nil:
+			c = 1
+		default:
+			c = strings.Compare(a.pre[i], b.pre[i])
+		}
+		if c != 0 {
+			return c
+		}
+	}
+	return cmp.Compare(len(a.pre), len(b.pre))
 }
 
 // listed returns the SHA-256 that sums gives name, as sha256sum writes it.

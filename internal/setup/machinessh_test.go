@@ -82,9 +82,9 @@ func (m *fakeMachine) run(_ context.Context, target, command string, stdin io.Re
 // packages.
 func releaseFiles(t *testing.T, k *sshsigtest.SoftKey) map[string][]byte {
 	files := map[string][]byte{"bunkhouse-amd64.deb": []byte("the amd64 package"), "bunkhouse-arm64.deb": []byte("the arm64 package"),
-		"bunkhouse-x86_64.rpm": []byte("the x86_64 rpm"), "bunkhouse-aarch64.rpm": []byte("the aarch64 rpm")}
+		"bunkhouse-x86_64.rpm": []byte("the x86_64 rpm"), "bunkhouse-aarch64.rpm": []byte("the aarch64 rpm"), "VERSION": []byte("1.0.0\n")}
 	var sums strings.Builder
-	for _, name := range []string{"bunkhouse-amd64.deb", "bunkhouse-arm64.deb", "bunkhouse-x86_64.rpm", "bunkhouse-aarch64.rpm"} {
+	for _, name := range []string{"VERSION", "bunkhouse-amd64.deb", "bunkhouse-arm64.deb", "bunkhouse-x86_64.rpm", "bunkhouse-aarch64.rpm"} {
 		s := sha256.Sum256(files[name])
 		sums.WriteString(hex.EncodeToString(s[:]) + "  " + name + "\n")
 	}
@@ -164,6 +164,25 @@ func TestMachineAddSSH(t *testing.T) {
 	if r.code == 0 || !strings.Contains(r.stderr, "bunkhouse-arm64.deb is not the file SHA256SUMS lists") || len(m.commands) != 1 ||
 		!strings.HasPrefix(m.commands[0], "admin@dev-3 sudo -n sh -c ") {
 		t.Errorf("a tampered package: %s\n%s", r, strings.Join(m.commands, "\n"))
+	}
+}
+
+// A release older than the bunkhouse that installs it is refused before
+// anything is sent: whoever serves the files could serve an old one in
+// place of the latest. The same release, or a newer one, is installed.
+func TestMachineAddSSHOlderRelease(t *testing.T) {
+	w, dir, m, _ := sshWorld(t)
+	w.version = "1.1.0"
+	r := w.command(dir, "", "machine", "add", "--tags", "tag:dev", "--bundle", "/srv/bundle", "--ssh", "root@dev-2", "--yes")
+	if r.code == 0 || !strings.Contains(r.stderr, "is Bunkhouse 1.0.0, older than this bunkhouse, 1.1.0") ||
+		!strings.Contains(r.stderr, "give the package with --deb") || len(m.commands) != 1 {
+		t.Fatalf("an older release: %s\n%s", r, strings.Join(m.commands, "\n"))
+	}
+	m.commands, m.statuses = nil, []int{3}
+	w.version = "1.0.0"
+	w.must(w.command(dir, "", "machine", "add", "--tags", "tag:dev", "--bundle", "/srv/bundle", "--ssh", "root@dev-2", "--yes"))
+	if string(m.got) != "the arm64 package" {
+		t.Errorf("the machine got %q", m.got)
 	}
 }
 

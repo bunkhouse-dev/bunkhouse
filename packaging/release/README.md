@@ -15,6 +15,7 @@ by hand.
 | `bunkhouse-apt.tar.gz` | a flat apt repository, `apt/`, signed, ready to serve |
 | `bunkhouse-dnf.tar.gz` | a dnf repository, `dnf/`, its `repomd.xml` signed, ready to serve |
 | `install.sh`, `install-machine.sh`, `install.ps1` | the install scripts, with the release key pinned; `install.ps1` is the command's on Windows |
+| `VERSION` | the release's version, such as `1.2.3`, on one line |
 | `SHA256SUMS`, `SHA256SUMS.sig` | the SHA-256 of every file, and its SSH signature |
 
 The same build runs anywhere with Go, a C compiler for each package's architecture,

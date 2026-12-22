@@ -21,6 +21,8 @@
 #   install.sh                      the command's installer, and the machine's,
 #   install-machine.sh              with the release key and base-url pinned
 #   install.ps1                     the command's installer on Windows, the same
+#   VERSION                         the release's version, such as 1.2.3, so that
+#                                   the signed SHA256SUMS says which release it is
 #
 # sign adds, with the private keys:
 #
@@ -211,7 +213,8 @@ build() {
 	work=$(mktemp -d)
 	trap 'rm -rf "$work"' EXIT
 	mkdir -p "$out"
-	rm -f "$out"/bunkhouse-* "$out"/install*.sh "$out"/install.ps1 "$out"/SHA256SUMS "$out"/SHA256SUMS.sig
+	rm -f "$out"/bunkhouse-* "$out"/install*.sh "$out"/install.ps1 "$out"/VERSION "$out"/SHA256SUMS "$out"/SHA256SUMS.sig
+	printf '%s\n' "$version" >"$out/VERSION"
 
 	# The command for laptops.
 	for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64; do
