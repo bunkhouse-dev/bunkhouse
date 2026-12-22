@@ -11,6 +11,7 @@ same on every machine, from a policy that lives in Git.</p>
   <li><a href="install/"><strong>Install the CLI</strong><span>The bunkhouse command on macOS, Windows and Linux.</span></a></li>
   <li><a href="ssh-setup/"><strong>Set up SSH</strong><span>Your keys, the SSH agent and ~/.ssh/config, on macOS, Linux and Windows.</span></a></li>
   <li><a href="how-it-works/"><strong>How Bunkhouse works</strong><span>The policy repo, the build job, the signed bundle and the agent on each machine.</span></a></li>
+  <li><a href="glossary/"><strong>Glossary</strong><span>The words you need on day one, and the ones you'll meet later.</span></a></li>
   <li><a href="concepts/"><strong>Concepts</strong><span>Delegated and protected machines, admin accounts, what needs a signature, and how Bunkhouse compares with other tools.</span></a></li>
   <li><a href="guides/"><strong>Guides</strong><span>People, machines, sudo, hardware keys, secrets, service accounts, dotfiles, shared folders, containers and GPUs, and getting back in.</span></a></li>
   <li><a href="integrations/"><strong>Integrations</strong><span>Google Workspace and Microsoft Entra ID, Tailscale and Ansible.</span></a></li>
