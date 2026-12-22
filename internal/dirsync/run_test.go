@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -50,8 +51,11 @@ func tree(t *testing.T, syncYAML string) *memsource.Mem {
 type store struct {
 	m        *memsource.Mem
 	accepted []*edit.Change
-	behind   int // Accept returns ErrBehind this many times first
+	behind   int    // Accept returns ErrBehind this many times first
+	head     string // what Head returns
 }
+
+func (s *store) Head(context.Context) (string, error) { return s.head, nil }
 
 func (s *store) State(context.Context) (source.Source, func(), error) {
 	return s.m.Clone(), func() {}, nil
@@ -255,6 +259,30 @@ func TestCap(t *testing.T) {
 	r.store.passes(t)
 }
 
+// A group that is gone takes every member out at once, so its members
+// count against the cap as removals do: a group renamed at the identity
+// provider does not empty itself on every host in one run.
+func TestCapGroup(t *testing.T) {
+	r := joined(t)
+	r.dir.User(idp.User{ID: "u-kim", Email: "kim@example.com", Name: "Kim Park", GivenName: "Kim", FamilyName: "Park"})
+	r.dir.Group(idp.Group{ID: "g-ml", Name: "ml-research", Email: "ml-research@example.com"}, "u-sarah", "u-sam", "u-kim")
+	if code := r.sync(t, dirsync.Options{}); code != 0 {
+		t.Fatalf("adding kim: exit %d", code)
+	}
+	r.store.accepted = nil
+	r.dir.DeleteGroup("g-ml")
+	if code := r.sync(t, dirsync.Options{}); code != 1 || len(r.store.accepted) != 0 {
+		t.Fatalf("over the cap: exit %d, %d changes; want a failure and nothing", code, len(r.store.accepted))
+	}
+	if !strings.Contains(r.out.String(), "take out of a group 3 people") || !strings.Contains(r.out.String(), "--confirm-removals kpark,schen,slee") {
+		t.Errorf("the names are not given:\n%s", r.out.String())
+	}
+	if code := r.sync(t, dirsync.Options{Confirmed: true, Confirm: []string{"schen", "slee", "kpark"}}); code != 0 || len(r.store.accepted) != 1 {
+		t.Fatalf("exact set: exit %d, %d changes", code, len(r.store.accepted))
+	}
+	r.store.passes(t)
+}
+
 func TestSkips(t *testing.T) {
 	r := joined(t)
 	r.dir.User(idp.User{ID: "u-colon", Email: "colon@example.com", Name: "Bad: Name", GivenName: "Bad", FamilyName: "Name"})
@@ -401,6 +429,24 @@ func TestNoWait(t *testing.T) {
 	code = r.sync(t, dirsync.Options{Wait: func(context.Context, string) error { return errors.New("no build") }})
 	if code != 1 || len(r.store.accepted) != 1 {
 		t.Fatalf("failing wait: exit %d, %d changes", code, len(r.store.accepted))
+	}
+}
+
+// A run that removes no one still waits for the accepted state before
+// phase two: an earlier run's removals may be accepted and not yet
+// published. If it is not seen published, no one is added.
+func TestWaitForEarlierRemovals(t *testing.T) {
+	r := joined(t)
+	r.store.head = "commit-earlier"
+	r.dir.User(idp.User{ID: "u-new", Email: "new@example.com", Name: "New", GivenName: "New", FamilyName: "Person"})
+	before := len(r.store.accepted)
+	code := r.sync(t, dirsync.Options{Wait: func(context.Context, string) error { return errors.New("the build failed") }})
+	if code != 1 || len(r.store.accepted) != before || !strings.Contains(r.out.String(), "phase two did not run") {
+		t.Fatalf("exit %d, %d changes:\n%s", code, len(r.store.accepted)-before, r.out.String())
+	}
+	r.waits = nil
+	if code := r.sync(t, dirsync.Options{}); code != 0 || !slices.Equal(r.waits, []string{"commit-earlier"}) || len(r.store.accepted) != before+1 {
+		t.Fatalf("exit %d, waits %v, %d changes", code, r.waits, len(r.store.accepted)-before)
 	}
 }
 

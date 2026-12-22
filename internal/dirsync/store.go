@@ -139,6 +139,16 @@ func (g *GitStore) State(ctx context.Context) (source.Source, func(), error) {
 	return d, func() { d.Close() }, nil
 }
 
+// Head returns the commit checked out, which State brought up to the
+// remote branch with Push, or "" for a directory that is not a Git working
+// copy.
+func (g *GitStore) Head(ctx context.Context) (string, error) {
+	if !g.isGit() {
+		return "", nil
+	}
+	return g.git(ctx, "rev-parse", "HEAD")
+}
+
 // Accept writes the change and commits it as the sync job; with Push it
 // pushes, and tells the Writer. A push the remote refuses undoes the
 // commit, and returns ErrBehind when the branch moved on and ErrRefused
