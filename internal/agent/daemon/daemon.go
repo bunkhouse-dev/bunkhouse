@@ -174,7 +174,9 @@ func (a *Agent) untilBoundary() time.Duration {
 	if next == 0 {
 		return 0
 	}
-	return time.Duration(next-now)*time.Second + boundarySlack
+	// The timer runs on the wall clock, which may be behind the floor:
+	// next-now would then come round again and again until it caught up.
+	return time.Duration(next-a.wall())*time.Second + boundarySlack
 }
 
 // nextTick is the tick with up to Jitter added, so that a fleet of hosts
@@ -244,6 +246,14 @@ func (a *Agent) offer(ctx context.Context) error {
 	now := max(wall, st.TimeFloor)
 	cand, err := a.Verifier.Verify(r.Bundle, vst, wall, now)
 	if errors.Is(err, verify.ErrAlreadyHeld) {
+		// The fetched payload hashes to the checkpoint's, so it is the
+		// held bundle: one whose file cannot be read is restored from it.
+		if _, cerr := a.checkpoint(st); cerr != nil {
+			if err := a.Store.Commit(r.Bundle, func(*state.State) error { return nil }); err != nil {
+				return fmt.Errorf("restore the held bundle: %w", err)
+			}
+			a.Log.Warn("the held bundle could not be read, and was restored from the same bundle fetched again", "error", cerr)
+		}
 		a.version = r.Version
 		return nil
 	}
@@ -275,10 +285,7 @@ func (a *Agent) offer(ctx context.Context) error {
 
 	// Step 11: resolve under the checkpoint and under the candidate, with
 	// the facts of both, for the teardowns the change creates.
-	old, err := a.checkpoint(st)
-	if err != nil {
-		return err
-	}
+	old, unreadable := a.checkpoint(st)
 	next := &core.Checkpoint{
 		Payload:  cand.Payload,
 		Snapshot: cand.Snapshot,
@@ -315,6 +322,14 @@ func (a *Agent) offer(ctx context.Context) error {
 	in.Holds, in.Revoked = holds, revoked
 	newPlan := core.Resolve(in)
 	owed := core.Teardowns(oldPlan, newPlan, newPlan.Now)
+	if unreadable != nil {
+		// What the held bundle granted cannot be known, so neither can
+		// what this change takes away. Every account the table serves as
+		// active is torn down once, which ends its sessions; one the new
+		// plan keeps active keeps its login.
+		owed = unknownChange(st.InPlace.Table, owed, newPlan.Now)
+		a.Log.Warn("the held bundle cannot be read; every active account's sessions end once", "error", unreadable)
+	}
 
 	// Step 12: commit, in one atomic, durable step (C3, "At the commit").
 	err = a.Store.Commit(cand.Bundle, func(s *state.State) error {
@@ -551,6 +566,23 @@ func (a *Agent) input(st state.State, cp *core.Checkpoint, facts core.Facts, wal
 	}
 }
 
+// unknownChange adds a teardown, after owed, for each account that table
+// serves as active and owed does not already tear down: a commit whose
+// held bundle cannot be read does not know what the change takes away.
+func unknownChange(table *state.Table, owed []state.Teardown, now int64) []state.Teardown {
+	if table == nil {
+		return owed
+	}
+	for _, acct := range table.Accounts {
+		if acct.Locked || slices.ContainsFunc(owed, func(t state.Teardown) bool { return t.Name == acct.Name }) {
+			continue
+		}
+		owed = append(owed, state.Teardown{Name: acct.Name, UID: acct.UID, Since: now, Event: core.EventSensitive,
+			Reason: "the held bundle could not be read, so what the new one takes away is not known"})
+	}
+	return owed
+}
+
 // checkpoint returns the checkpoint as resolution reads it, or nil before
 // the first commit. The bundle is read back from the store, which checks
 // its hash, and its payload parsed again.
@@ -646,11 +678,14 @@ func (a *Agent) verifyState(st state.State) (verify.State, error) {
 	// The held run tells an older snapshot from a policy fork. C2, step 8:
 	// "The held run is the run of the held bundle, worked out the same
 	// way." It decides only which rejection is reported, so a checkpoint
-	// whose run cannot be read leaves the held snapshot alone to stand for
-	// it.
+	// whose run cannot be read, or whose bundle cannot be read at all,
+	// leaves the held snapshot alone to stand for it. A bundle file that
+	// is lost or damaged must not keep the host from taking the next one,
+	// which replaces it.
 	held, err := a.checkpoint(st)
 	if err != nil {
-		return verify.State{}, err
+		a.Log.Warn("the held bundle cannot be read; lower snapshots are reported as older until a new bundle replaces it", "error", err)
+		return vs, nil
 	}
 	if vs.Held.Run, err = verify.RunOf(held.Payload, cp.OrgID); err != nil {
 		a.Log.Warn("the held run cannot be read; lower snapshots are reported as older", "error", err)
