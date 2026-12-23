@@ -86,9 +86,15 @@ check "  and installs nothing" test ! -e /home/laptop/t1/bunkhouse -a ! -e /home
 refused "install.sh refuses a version it cannot pin at the address" as_laptop BUNKHOUSE_RELEASE_URL=$url/good BUNKHOUSE_VERSION=v0.9.0 BUNKHOUSE_INSTALL_DIR=/home/laptop/t4 sh $R/install.sh
 said "  saying so" "BUNKHOUSE_VERSION cannot choose a release at $url/good"
 check "  and installs nothing" test ! -e /home/laptop/t4/bunkhouse
-check "install.sh through GitHub's API with GITHUB_TOKEN" as_laptop GITHUB_TOKEN=x BUNKHOUSE_GITHUB_API=$url/api \
-	BUNKHOUSE_INSTALL_DIR=/home/laptop/api sh $R/install.sh
-refused "install.sh with no login says how to log in" as_laptop BUNKHOUSE_INSTALL_DIR=/home/laptop/t3 sh $R/install.sh
+# A release built with no base-url goes through GitHub with a login. The one
+# built here has the address of the public releases, which these keys did not
+# sign, so these checks run a copy without it.
+base=$(grep -v '^[[:space:]]*#' /src/packaging/release/base-url | grep -v '^[[:space:]]*$' | head -n 1 || true)
+check "install.sh has the address in base-url" grep -qxF "url=\${BUNKHOUSE_RELEASE_URL:-$base}" $R/install.sh
+sed 's|^url=.*|url=${BUNKHOUSE_RELEASE_URL:-}|' $R/install.sh >/srv/install-no-address.sh
+check "install.sh with no address, through GitHub's API with GITHUB_TOKEN" as_laptop GITHUB_TOKEN=x BUNKHOUSE_GITHUB_API=$url/api \
+	BUNKHOUSE_INSTALL_DIR=/home/laptop/api sh /srv/install-no-address.sh
+refused "install.sh with no address and no login says how to log in" as_laptop BUNKHOUSE_INSTALL_DIR=/home/laptop/t3 sh /srv/install-no-address.sh
 said "  saying so" "log in with gh auth login"
 
 # What decides logins, before anything is installed. Where a socket starts
